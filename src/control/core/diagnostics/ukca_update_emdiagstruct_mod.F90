@@ -121,6 +121,8 @@ IF (l_first) THEN
   emdiags%l_em_etcho   = .FALSE.
   emdiags%l_em_hoch2cho= .FALSE.
   emdiags%l_em_mek     = .FALSE.
+  ! Yao add new S emissions
+  emdiags%l_em_mesh     = .FALSE.
 
   l_first             = .FALSE.
 END IF
@@ -532,6 +534,18 @@ CASE ('MEK        ')
       ALLOCATE (emdiags%em_mek (row_length, rows))
       emdiags%em_mek   (:,:)    = em_diags (:,:,1)
       emdiags%l_em_mek          = .TRUE.
+    END IF
+  END IF
+
+!Yao add new S emis
+CASE ('MeSH      ')
+  IF (emdiags%l_em_mesh) THEN
+    emdiags%em_mesh   (:,:)      = em_diags (:,:,1)
+  ELSE
+    IF (sf(item,section)) THEN
+      ALLOCATE (emdiags%em_mesh (row_length, rows))
+      emdiags%em_mesh   (:,:)    = em_diags (:,:,1)
+      emdiags%l_em_mesh          = .TRUE.
     END IF
   END IF
 

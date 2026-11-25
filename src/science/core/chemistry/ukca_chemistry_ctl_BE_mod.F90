@@ -50,7 +50,7 @@ CHARACTER(LEN=*), PARAMETER, PRIVATE :: ModuleName='UKCA_CHEMISTRY_CTL_BE_MOD'
 CONTAINS
 
 ! ##############################################################################
-
+!Yao add all_ntp argument to this subroutine
 SUBROUTINE ukca_chemistry_ctl_be(                                              &
   row_length, rows, model_levels,                                              &
   theta_field_size, tot_n_pnts,                                                &
@@ -60,6 +60,7 @@ SUBROUTINE ukca_chemistry_ctl_be(                                              &
   p_theta_levels, temp, q,                                                     &
   qcl,                                                                         &
   tracer,                                                                      &
+  all_ntp,                                                                     &
   cloud_frac,                                                                  &
   volume,                                                                      &
   uph2so4inaer,                                                                &
@@ -98,6 +99,8 @@ USE ukca_ddeprt_mod,      ONLY: ukca_ddeprt
 USE ukca_wdeprt_mod,      ONLY: ukca_wdeprt
 USE ukca_drydep_mod,      ONLY: ukca_drydep
 USE ukca_wetdep_mod,      ONLY: ukca_wetdep
+!yao add ntp variables to extract cdnc
+USE ukca_ntp_mod,       ONLY: ntp_type, dim_ntp, name2ntpindex
 
 IMPLICIT NONE
 
@@ -123,7 +126,8 @@ REAL, INTENT(IN) :: wetrt(theta_field_size,model_levels,jpdw) ! wet dep rate
 
 REAL, INTENT(IN OUT) :: q(tot_n_pnts)               ! water vapour
 REAL, INTENT(IN OUT) :: tracer(tot_n_pnts,ntracers) ! tracer MMR
-
+!++SAN/Yao Non transported prognostics
+TYPE(ntp_type), INTENT(IN OUT) :: all_ntp(dim_ntp)
 ! SO2 increments
 REAL, INTENT(IN OUT) :: delso2_wet_h2o2(tot_n_pnts)
 REAL, INTENT(IN OUT) :: delso2_wet_o3(tot_n_pnts)
@@ -159,6 +163,7 @@ INTEGER :: jit              ! dummy iteration count
 
 INTEGER :: kcs              ! start index of current model level
 INTEGER :: kce              ! end index of current model level
+INTEGER :: i_cdnc           !Yao Index for CDNC in all_ntp array
 
 INTEGER           :: ierr                     ! Error code: asad diags routines
 INTEGER           :: errcode                  ! Error code: ereport
@@ -189,6 +194,7 @@ REAL :: zt(theta_field_size)          ! 1-D temperature
 REAL :: zq(theta_field_size)          ! 1-D water vapour
 REAL :: zclw(theta_field_size)        ! 1-D cloud liquid water
 REAL :: zfcloud(theta_field_size)     ! 1-D cloud fraction
+REAL :: zcdnc(theta_field_size)       !yao 1-D cloud droplet number concentration
 REAL :: zdryrt2(theta_field_size,jpdd)              ! dry dep rate
 REAL :: zwetrt2(theta_field_size,model_levels,jpdw) ! wet dep rate
 REAL :: zwetrt(theta_field_size,jpspec)             ! wet dep rates (s-1)
@@ -284,13 +290,16 @@ DO k=1,k_be_top
   ELSE
     zq(:) = q(kcs:kce)
   END IF
-
+  !Yao extract CDNC and add zcdnc
+  i_cdnc = name2ntpindex('cdnc      ')
   IF (k <= model_levels) THEN
     zclw(:) = qcl(kcs:kce)
     zfcloud(:) = cloud_frac(kcs:kce)
+    zcdnc(:) = RESHAPE(all_ntp(i_cdnc)%data_3d(:,:,k), (/theta_field_size/))
   ELSE
     zclw(:) = 0.0
     zfcloud(:) = 0.0
+    zcdnc(:) = 0.0 !yao
   END IF
 
   ! Convert mmr into vmr for tracers and set f array
@@ -316,9 +325,10 @@ DO k=1,k_be_top
 
 
   ! Calculate reaction rate coefficients (rc)
+  ! Yao add cdnc
 
   CALL ukca_chemco_be_offline(theta_field_size, zt, zp, zq, zfcloud, zclw,     &
-                              H_plus(kcs:kce))
+                              zcdnc, H_plus(kcs:kce))
 
   ! Convert tracers to concentration
   DO js=1,jpctr
@@ -401,9 +411,9 @@ RETURN
 END SUBROUTINE ukca_chemistry_ctl_be
 
 ! ##############################################################################
-
+!Yao + cdnc var to this subroutine
 SUBROUTINE ukca_chemco_be_offline(theta_field_size, zt, zp, zq, zfcloud,       &
-                                  zclw, H_plus_1d_arr)
+                                  zclw, zcdnc, H_plus_1d_arr)
 
 USE asad_bimol_mod,      ONLY: asad_bimol
 USE asad_findreaction_mod, ONLY: asad_findreaction
@@ -427,6 +437,8 @@ REAL, INTENT(IN)  :: zp(1:theta_field_size)         ! Pressure (Pa)
 REAL, INTENT(IN)  :: zq(1:theta_field_size)         ! Water vapour
 REAL, INTENT(IN)  :: zfcloud(1:theta_field_size)    ! Cloud fraction
 REAL, INTENT(IN)  :: zclw(1:theta_field_size)       ! Cloud liquid water (kg/kg)
+!yao + cdnc
+REAL, INTENT(IN)  :: zcdnc(1:theta_field_size)      ! Cloud droplet # conc. (m^-3)
 ! 1-D pH array to be passed to asad_hetero
 REAL, INTENT(IN) :: H_plus_1d_arr(1:theta_field_size)
 
@@ -474,7 +486,7 @@ CALL asad_bimol(npnts)
 
 CALL asad_trimol(npnts)
 
-CALL asad_hetero(npnts, zfcloud, zclw, dummy, H_plus_1d_arr)
+CALL asad_hetero(npnts, zfcloud, zclw, dummy, H_plus_1d_arr, zcdnc) !yao
 
 IF (first) THEN
 

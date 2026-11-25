@@ -89,7 +89,8 @@ CHARACTER(LEN=*), PARAMETER, PRIVATE :: ModuleName = 'ASAD_CDRIVE_MOD'
 
 CONTAINS
 
-SUBROUTINE asad_cdrive(ftr, pp, pt, pq, co2_1d, cld_f, cld_l,                  &
+! Yao add HPMTF hetro+aq phase calculation variable:cdnc
+SUBROUTINE asad_cdrive(ftr, pp, pt, pq, co2_1d, cld_f, cld_l, cdnc,            &
                        ix, jy, nlev, dryrt, wetrt, rc_het, prt,                &
                        n_points, have_nat, stratflag, H_plus_1d_arr)
 
@@ -137,13 +138,15 @@ INTEGER, INTENT(IN) :: nlev                  ! Model level
 REAL, INTENT(IN) :: prt(n_points,jppj)       ! Photolysis rates
 REAL, INTENT(IN) :: dryrt(n_points,jpdd)     ! Dry dep rates
 REAL, INTENT(IN) :: wetrt(n_points,jpdw)     ! Wet dep rates
-REAL, INTENT(IN) :: rc_het(n_points,2)       ! Hetero. Chemistry rates
+REAL, INTENT(IN) :: rc_het(n_points,3)       ! Hetero. Chemistry rates; Yao +HPMTF rate
 REAL, INTENT(IN) :: pp(n_points)             ! Pressure
 REAL, INTENT(IN) :: pt(n_points)             ! Temperature
 REAL, INTENT(IN) :: pq(n_points)             ! Water vapour
 REAL, INTENT(IN) :: co2_1d(n_points)         ! CO2
 REAL, INTENT(IN) :: cld_f(n_points)          ! Cloud fraction
 REAL, INTENT(IN) :: cld_l(n_points)          ! Cloud liquid water (kg/kg)
+! Yao add HPMTF hetro+aq phase calculation variable:cdnc
+REAL, INTENT(IN) :: cdnc(n_points)           ! Cloud droplet number concentration [m-3]
 LOGICAL, INTENT(IN) :: have_nat(n_points)    ! Mask for natpsc
 LOGICAL, INTENT(IN) :: stratflag(n_points)   ! Strat indicator
 
@@ -230,7 +233,8 @@ CALL asad_trimol(n_points)
 
 ! Calculate aqueous-phase SO2 oxdn. and tropospheric heterogeneous rates
 IF (ukca_config%l_ukca_nr_aqchem .OR. ukca_config%l_ukca_trophet)              &
-  CALL asad_hetero(n_points, cld_f, cld_l, rc_het, H_plus_1d_arr)
+! Yao add HPMTF hetro+aq phase calculation variable:cdnc
+  CALL asad_hetero(n_points, cld_f, cld_l, rc_het, H_plus_1d_arr, cdnc)
 
 !       5.  Calculate deposition and emission rates
 !           --------- ---------- --- -------- -----

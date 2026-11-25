@@ -364,6 +364,19 @@ REAL, PARAMETER :: c_dhpr12o2   = 6.252
 REAL, PARAMETER :: c_ru10ao2    = 4.111
 REAL, PARAMETER :: c_maco3      = 3.489
 
+! Yao add New marine S species; note here Me is expressed as ch3, e.g. c_ch3sch2oo, c_ch3so2
+REAL, PARAMETER :: c_ch3so2o2   = 3.835
+REAL, PARAMETER :: c_hooch2s    = 2.730
+REAL, PARAMETER :: c_hooch2soo  = 3.835
+REAL, PARAMETER :: c_hpmtf      = 3.731
+REAL, PARAMETER :: c_ochsoh     = 2.696
+REAL, PARAMETER :: c_tpa        = 2.696
+REAL, PARAMETER :: c_ch3sh      = 1.661
+REAL, PARAMETER :: c_ch3soo     = 2.730
+REAL, PARAMETER :: c_ch3sch2ooh = 3.249
+REAL, PARAMETER :: c_ch3scho    = 2.628
+REAL, PARAMETER :: c_hpmtmp     = 4.319
+
 
 ! Define conversion factor for all other common representative
 ! intermediate (CRI) species, as these do not have defined
@@ -622,6 +635,18 @@ REAL, PARAMETER :: m_dhpr12o2   = 181.119
 REAL, PARAMETER :: m_ru10ao2    = 119.096
 REAL, PARAMETER :: m_maco3      = 101.081
 
+!Yao add New marine S species
+REAL, PARAMETER :: m_ch3so2o2   = 111.1
+REAL, PARAMETER :: m_hooch2s    = 79.09
+REAL, PARAMETER :: m_hooch2soo  = 111.09
+REAL, PARAMETER :: m_hpmtf      = 108.09
+REAL, PARAMETER :: m_ochsoh     = 78.09
+REAL, PARAMETER :: m_tpa        = 78.09
+REAL, PARAMETER :: m_ch3sh      = 48.11
+REAL, PARAMETER :: m_ch3soo     = 79.10
+REAL, PARAMETER :: m_ch3sch2ooh = 94.13
+REAL, PARAMETER :: m_ch3scho    = 76.12
+REAL, PARAMETER :: m_hpmtmp     = 125.12
 
 !   Define dummy molar mass for all common representative intermediate species
 !   in CRI mechanism, as these do not have defined molecular masses.

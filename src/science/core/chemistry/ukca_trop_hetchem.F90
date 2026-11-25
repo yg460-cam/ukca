@@ -45,9 +45,9 @@
 MODULE ukca_trop_hetchem_mod
 
 USE ukca_config_constants_mod, ONLY: rmol, avogadro
-USE ukca_constants,       ONLY: pi, m_ho2, m_n2o5, m_air
+USE ukca_constants,       ONLY: pi, m_ho2, m_n2o5, m_air, m_hpmtf !Yao add hpmtf related
 
-USE ukca_mode_setup,      ONLY: nmodes,                                        &
+USE ukca_mode_setup,      ONLY: nmodes, mode_nuc_sol,                          &
                                 cp_su, cp_bc, cp_oc, cp_cl,                    &
                                 cp_du, cp_so, cp_no3, cp_nh4, cp_nn
 
@@ -69,6 +69,8 @@ PUBLIC :: ukca_trop_hetchem, cal_n2o5, cal_loss1k
 INTEGER, PARAMETER, PUBLIC :: ihet_n2o5    = 1
 ! 2. Index for self reaction of HO2 on surfaces
 INTEGER, PARAMETER, PUBLIC :: ihet_ho2_ho2 = 2
+! 3. Yao: Index for heterogenous uptake of HPMTF
+INTEGER, PARAMETER, PUBLIC :: ihet_hpmtf = 3
 
 INTEGER    :: errcode            ! Error code
 
@@ -77,7 +79,7 @@ CHARACTER(LEN=*), PARAMETER, PRIVATE :: ModuleName='UKCA_TROP_HETCHEM_MOD'
 CONTAINS
 
 SUBROUTINE ukca_trop_hetchem(nbox, nhet, temp, rh, aird, pvol,                 &
-                             wetdp, sarea, het_rates)
+                             wetdp, sarea, stratflag, het_rates)
 
 IMPLICIT NONE
 
@@ -94,6 +96,7 @@ REAL, INTENT(IN)    :: pvol(nbox,nmodes,glomap_variables%ncp)
 ! .. solution volume according to fraction of total mass (including water)
 REAL, INTENT(IN)    :: wetdp(nbox,nmodes)   ! Mean wet radius for the mode [m]
 REAL, INTENT(IN)    :: sarea(nbox,nmodes)   ! Surface area concentn. [cm^2/cm^3]
+LOGICAL, INTENT(IN) :: stratflag(nbox)      ! Yao True for cells in stratosphere
 REAL, INTENT(OUT)   :: het_rates(nbox,nhet) ! rate coefficients
 
 ! Local variables
@@ -187,6 +190,7 @@ END IF
 molec_weight(:) = 9.0e5
 molec_weight(ihet_n2o5)    = m_n2o5
 molec_weight(ihet_ho2_ho2) = m_ho2
+molec_weight(ihet_hpmtf) = m_hpmtf
 IF (ANY(molec_weight > 1.0e5)) THEN
   cmessage = ' Molecular weights not defined for all cases'
   errcode = 1
@@ -228,6 +232,23 @@ DO i=1,nhet
         END IF
       END IF
     END DO
+  ELSE IF ( i == ihet_hpmtf ) THEN
+    DO icp=1,ncp
+      !SAN HPMTF gamma = 1.6e-3 (Tim Bertram, private comms)
+      !Yao gamma updated to 0.01 (Novak et al., PNAS, 2021)
+      IF (ukca_config%l_ukca_st_hpmtf_a) THEN
+        !sticking_cf(:,i,icp) = 1.6e-3 !SAN
+        sticking_cf(:,i,icp) = 1.0e-2
+        IF (PrintStatus >= PrStatus_Diag) THEN
+          WRITE(umMessage,'(2I0,3E15.6)') i,icp,MAXVAL(sticking_cf(:,i,icp)),                 &
+            MINVAL(sticking_cf(:,i,icp)),                                      &
+            SUM(sticking_cf(:,i,icp))/SIZE(sticking_cf(:,i,icp))
+          CALL umPrint(umMessage,src='ukca_trop_hetchem')
+        END IF
+      ELSE
+        sticking_cf(:,i,icp) = 0.0
+      END IF
+    END DO
   ELSE
     cmessage = ' Error in calculating sticking_cf'
     errcode = 1
@@ -237,6 +258,8 @@ END DO   ! end of loop over nhet
 
 ! So now we have an array sticking_cf(nbox,nhet,aerotypes)
 !  with gamma for n2o5 and ho2 for each aerosol type.
+!Yao also for HPTMF, which is independent of aerosol type
+
 
 ! =================================================================
 !  2. Calculate mean gamma for each modes based on partial volumes
@@ -264,6 +287,15 @@ DO imode=1,nmodes
   IF (mode(imode)) THEN
     DO icp=1,ncp
       IF ( (component(imode,icp)) .AND. (icp /= cp_nh4) ) THEN
+        ! Yao add Steven's error trap for zero totals volumes to prevent NaN in frac_vol
+ 	      WHERE (total_vol(:,imode) <= 0.0)
+                total_vol(:,imode) = 1e-60
+        END WHERE
+        WRITE(umMessage,'(A,2I0,3E15.6)')                                      &
+                      'total_vol_2: ',imode,icp,MAXVAL(total_vol(:,imode)),    &
+                      MINVAL(total_vol(:,imode)),                              &
+                      SUM(total_vol(:,imode))/SIZE(total_vol(:,imode))
+        CALL umPrint(umMessage,src='ukca_trop_hetchem')
         frac_vol(:,imode,icp) = pvol(:,imode,icp) /                            &
                                      total_vol(:,imode)
         IF (PrintStatus >= PrStatus_Diag) THEN
@@ -293,6 +325,23 @@ DO i=1,nhet
       END DO ! end loop over ncp
     END IF
   END DO ! end loop over nmodes
+
+  !++Yao Check gamma for HPMTF
+  IF (i == 3) THEN
+    IF (PrintStatus >= PrStatus_Diag) THEN
+      WRITE(umMessage,*) 'Total for HPMTF, avg over all:'
+      CALL umPrint(umMessage,src='ukca_trop_hetchem')
+      WRITE(umMessage,*) 'mode_gamma hpmtf: ',SUM(mode_gamma(:,i,:))/SIZE(mode_gamma(:,i,:))
+      CALL umPrint(umMessage,src='ukca_trop_hetchem')
+      WRITE(umMessage,*) 'mode_gamma/frac_vol: ',SUM(mode_gamma(:,i,:))/SUM(frac_vol(:,:,:))
+      CALL umPrint(umMessage,src='ukca_trop_hetchem')
+      WRITE(umMessage,*) 'sticking_cf hpmtf: ',SUM(sticking_cf(:,i,:))/SIZE(sticking_cf(:,i,:))
+      CALL umPrint(umMessage,src='ukca_trop_hetchem')
+      WRITE(umMessage,*) 'HPMTF uptake in each box:'
+      CALL umPrint(umMessage,src='ukca_trop_hetchem')
+    END IF
+  END IF
+  !--Yao
 END DO  ! end loop over nhet
 
 ! So now we have mode_gamma(nbox,nhet,nmodes)
@@ -308,10 +357,16 @@ mode_rate(:,:,:) = 0.0e0
 DO i=1,nhet
   DO imode=1,nmodes
     IF (mode(imode)) THEN
-      mode_rate(:,i,imode) = cal_loss1k(nbox, sarea(:,imode),                  &
-                             wetdp(:,imode), aird(:),                          &
-                             mode_gamma(:,i,imode), temp(:),                   &
-                             molec_weight(i))
+      ! Yao: no HPMTF uptake on nucleation-mode aerosol; uptake only on
+      !      Aitken, accumulation and coarse modes
+      IF ( i == ihet_hpmtf .AND. imode == mode_nuc_sol ) THEN
+        mode_rate(:,i,imode) = 0.0e0
+      ELSE
+        mode_rate(:,i,imode) = cal_loss1k(nbox, sarea(:,imode),                &
+                               wetdp(:,imode), aird(:),                        &
+                               mode_gamma(:,i,imode), temp(:),                 &
+                               molec_weight(i))
+      END IF
       IF (PrintStatus >= PrStatus_Diag) THEN
         WRITE(umMessage,'(I0,3E15.6)')                                         &
             imode,MAXVAL(mode_rate(:,i,imode)),                                &
@@ -346,6 +401,12 @@ DO i=1,nhet
   END DO
 END DO
 
+! Yao: Explicitly zero out N2O5 rates for stratospheric points to ensure
+!      tropospheric N2O5 reactions do not occur in stratosphere
+!      HO2 reactions are allowed in stratosphere
+WHERE (stratflag)
+  het_rates(:,ihet_n2o5) = 0.0e0
+END WHERE
 
 IF (PrintStatus >= PrStatus_Diag) THEN
   WRITE(umMessage,'(A,3E15.6)')                                                &
@@ -358,6 +419,15 @@ IF (PrintStatus >= PrStatus_Diag) THEN
                        MINVAL(het_rates(:,2)),                                 &
                        SUM(het_rates(:,2))/SIZE(het_rates(:,2))
   CALL umPrint(umMessage,src='ukca_trop_hetchem')
+  !++Yao
+  IF (ukca_config%l_ukca_st_hpmtf_a) THEN
+    WRITE(umMessage,'(A,3E15.6)')                                                & 
+                     'rc_hpmtf:  ',MAXVAL(het_rates(:,3)),                     &
+                         MINVAL(het_rates(:,3)),                               &
+                         SUM(het_rates(:,3))/SIZE(het_rates(:,3))
+    CALL umPrint(umMessage,src='ukca_trop_hetchem')
+  END IF
+  !--Yao
 END IF
 
 IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName,zhook_out,zhook_handle)

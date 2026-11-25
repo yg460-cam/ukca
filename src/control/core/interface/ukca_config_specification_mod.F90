@@ -204,6 +204,10 @@ TYPE :: ukca_config_spec_type
                                        ! radicals in StratTrop/CRI scheme
   LOGICAL :: l_ukca_ro2_perm           ! True for RO2-permutation chemistry in
                                        ! StratTrop/CRI scheme
+  LOGICAL :: l_ukca_st_dms_mesh        ! Yao True for new DMS+MeSH chemistry
+                                       ! in StratTrop scheme only
+  LOGICAL :: l_ukca_st_hpmtf_a         ! Yao True for HPMTF cloud/aerosol 
+                                       ! uptake in StratTrop scheme only
   LOGICAL :: l_ukca_intph              ! True for calculating interactive cloud
                                        ! pH values (F for global value of 5)
   REAL :: ph_fit_coeff_a               ! value for fitting coefficient a of
@@ -881,6 +885,8 @@ ukca_config%l_tracer_lumping = .FALSE.
 ukca_config%i_ukca_topboundary = imdi
 ukca_config%l_ukca_ro2_ntp = .FALSE.
 ukca_config%l_ukca_ro2_perm = .FALSE.
+ukca_config%l_ukca_st_dms_mesh = .FALSE.
+ukca_config%l_ukca_st_hpmtf_a = .FALSE.
 ukca_config%l_ukca_intph = .FALSE.
 ukca_config%ph_fit_coeff_a = rmdi
 ukca_config%ph_fit_coeff_b = rmdi
@@ -1151,6 +1157,7 @@ SUBROUTINE ukca_get_config(                                                    &
    l_ukca_quasinewton,                                                         &
    l_tracer_lumping,                                                           &
    l_ukca_ro2_ntp, l_ukca_ro2_perm,                                            &
+   l_ukca_st_dms_mesh, l_ukca_st_hpmtf_a,                                      &
    l_ukca_intph,ph_fit_coeff_a,ph_fit_coeff_b,ph_fit_intercept,                &
    l_ukca_scale_soa_yield_mt,l_ukca_scale_soa_yield_isop,                      &
    l_ukca_het_psc,                                                             &
@@ -1360,6 +1367,8 @@ LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_quasinewton
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_tracer_lumping
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_ro2_ntp
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_ro2_perm
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_st_dms_mesh
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_st_hpmtf_a
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_intph
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_soa_yield_mt
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_soa_yield_isop
@@ -1584,6 +1593,10 @@ IF (PRESENT(i_ukca_topboundary))                                               &
   i_ukca_topboundary = ukca_config%i_ukca_topboundary
 IF (PRESENT(l_ukca_ro2_ntp)) l_ukca_ro2_ntp = ukca_config%l_ukca_ro2_ntp
 IF (PRESENT(l_ukca_ro2_perm)) l_ukca_ro2_perm = ukca_config%l_ukca_ro2_perm
+IF (PRESENT(l_ukca_st_dms_mesh))                                               &
+  l_ukca_st_dms_mesh = ukca_config%l_ukca_st_dms_mesh
+IF (PRESENT(l_ukca_st_hpmtf_a))                                                &
+  l_ukca_st_hpmtf_a = ukca_config%l_ukca_st_hpmtf_a
 IF (PRESENT(l_ukca_intph)) l_ukca_intph = ukca_config%l_ukca_intph
 IF (PRESENT(ph_fit_coeff_a)) ph_fit_coeff_a = ukca_config%ph_fit_coeff_a
 IF (PRESENT(ph_fit_coeff_b)) ph_fit_coeff_b = ukca_config%ph_fit_coeff_b

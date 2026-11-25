@@ -367,7 +367,7 @@ ELSE IF (ukca_config%l_ukca_strat .OR. ukca_config%l_ukca_strattrop .OR.       &
       nr_phot        = 55         ! photolytic (ATA)
 
     ELSE  ! If using aerosol chemistry
-      n_chem_emissions = 19      ! em_chem_spec below
+      n_chem_emissions = 20      ! old=19 em_chem_spec below;yao +1 for MeSH
       n_3d_emissions   = 4       ! BC, OC, volc SO2 & aircraft NOX
 
       ! add extra allocation for microplastics (i_mode_setup 13)
@@ -376,20 +376,21 @@ ELSE IF (ukca_config%l_ukca_strat .OR. ukca_config%l_ukca_strattrop .OR.       &
       END IF
 
       ALLOCATE(em_chem_spec(n_chem_emissions+n_3d_emissions))
-      em_chem_spec(1:23) =                                                     &
+      em_chem_spec(1:24) =                                                     &
           ['NO        ','CH4       ','CO        ','HCHO      ',                &
             'C2H6      ','C3H8      ','Me2CO     ','MeCHO     ',               &
             'C5H8      ','BC_fossil ','BC_biofuel','OM_fossil ',               &
             'OM_biofuel','Monoterp  ','MeOH      ','SO2_low   ',               &
-            'SO2_high  ','NH3       ','DMS       ','SO2_nat   ',               &
-            'BC_biomass','OM_biomass','NO_aircrft']
+            'SO2_high  ','NH3       ','DMS       ','MeSH      ',               &
+            'SO2_nat   ','BC_biomass','OM_biomass','NO_aircrft']
+      ! yao add MeSH emis above
       IF (ukca_config%i_ukca_chem_version >= ichem_ver132) THEN
         ! Include secondary organic species from isoprene oxidation (SEC_ORG_I)
         n_aero_tracers = 13
       ELSE
         n_aero_tracers = 12
       END IF
-      n_chem_tracers = 71         ! No chem tracers
+      n_chem_tracers = 72         ! old=71 chem tracers; Yao+1 for MeSH
       IF (ukca_config%l_ukca_trophet) THEN
         nr_therm     = 241        ! thermal reactions
       ELSE
@@ -399,24 +400,47 @@ ELSE IF (ukca_config%l_ukca_strat .OR. ukca_config%l_ukca_strattrop .OR.       &
 
       ! adding microplastics to em_chem_spec
       IF (ukca_config%l_ukca_mode .AND. glomap_config%i_mode_setup == 13) THEN
-        em_chem_spec(24) = microplastic_spec(1)
-        em_chem_spec(25) = microplastic_spec(2)
+        em_chem_spec(25) = microplastic_spec(1)
+        em_chem_spec(26) = microplastic_spec(2)
       END IF
+
+      !++Yao If runing with new DMS+Mesh chemistry
+      IF (ukca_config%l_ukca_st_dms_mesh) THEN
+        ! modify tracer number: previous 72 + 12 =84 for new S
+        ! add 4 more MTMP related tracers (1 from CS,3 new)
+        n_chem_tracers = n_chem_tracers+12+4
+        ! modify reaction number for new S
+        IF (ukca_config%l_ukca_st_hpmtf_a) THEN  
+          !!previous 241(with trophet) + 40 for new S, +2 extra HPMTF heter+aq uptake
+          nr_therm = nr_therm+40+2
+        ELSE
+          !!previous 241(with trophet) + 40 for new S
+          nr_therm = nr_therm+40
+        END IF
+        !!previous 59 + 3 =62 photolytic reactions for new S
+        nr_phot = nr_phot+3
+      END IF
+      !--Yao End of new DMS+Mesh chemistry
 
     END IF
 
     ! Make correction to number of tracers if turning off RO2 transport:
     ! reduce No. of transported tracers by No. of peroxy-radical species
+    ! THIS is why in ST code above, the n_chem_tracers need to include ro2 species
     IF (ukca_config%l_ukca_ro2_ntp) THEN
       n_chem_tracers = n_chem_tracers - jpro2
     END IF
-
+    ! End of Strat-trop chemistry
+    ! =======================
+    
   ELSE IF (ukca_config%l_ukca_stratcfc) THEN
     n_chem_tracers = 43
+    nr_therm       = 102        ! thermal reactions
+    nr_phot        = 27         ! photolytic (ATA)
   END IF
-  nr_therm       = 102        ! thermal reactions
-  nr_phot        = 27         ! photolytic (ATA)
+  
   nmax_strat_fluxdiags = n_chem_tracers
+
 ELSE IF (ukca_config%l_ukca_offline) THEN
 
   ! Offline oxidants scheme with aerosol chemistry

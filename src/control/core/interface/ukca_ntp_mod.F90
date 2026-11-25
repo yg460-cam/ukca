@@ -59,6 +59,7 @@ USE ereport_mod,            ONLY: ereport
 USE errormessagelength_mod, ONLY: errormessagelength
 USE umPrintMgr,             ONLY: umPrint, umMessage
 
+!Yao add new hpmtf variable
 USE ukca_fieldname_mod, ONLY: maxlen_fieldname, is_mode_ntp,                   &
   fldname_DHPR12O2,                                                            &
   fldname_RU10AO2,                                                             &
@@ -116,6 +117,7 @@ USE ukca_fieldname_mod, ONLY: maxlen_fieldname, is_mode_ntp,                   &
   fldname_O3PS,                                                                &
   fldname_het_ho2,                                                             &
   fldname_het_n2o5,                                                            &
+  fldname_het_hpmtf,                                                           &
   fldname_TOLP1,                                                               &
   fldname_HOIPO2,                                                              &
   fldname_HOMVKO2,                                                             &
@@ -215,7 +217,7 @@ PUBLIC ntp_init, ukca_get_ntp_varlist, ntp_copy_in_1d, ntp_copy_in_3d,         &
 ! The size of the all_ntp array is defined here.
 ! If adding or removing entries remember to change
 ! the size of dim_ntp
-INTEGER, PARAMETER, PUBLIC :: dim_ntp = 137
+INTEGER, PARAMETER, PUBLIC :: dim_ntp = 138! old=137; Yao add 1 het_hpmtf
 
 ! Type used to hold all information for each non-transported prognostic.
 ! data_3d, l_required, name
@@ -439,6 +441,9 @@ CALL add_ntp_item(varname=fldname_het_ho2)
 
 ! Heterogeneous loss rate of N2O5
 CALL add_ntp_item(varname=fldname_het_n2o5)
+
+!Yao add Heterogeneous loss rate of HPMTF
+CALL add_ntp_item(varname=fldname_het_hpmtf)
 
 ! TOLP1
 CALL add_ntp_item(varname=fldname_TOLP1)
@@ -912,6 +917,11 @@ ELSE
     ! is true
   CASE (fldname_het_ho2, fldname_het_n2o5)
     ntp_req = ukca_config%l_ukca_trophet
+
+    !Yao the heterogeneous loss rates of HPMTF are on if 
+    !l_ukca_st_hpmtf_a is true
+  CASE (fldname_het_hpmtf)
+    ntp_req = ukca_config%l_ukca_st_hpmtf_a
 
     ! O1D and O3P - special case, used by both NR and BE schemes
     ! and on if they are in SS (some NR schemes have O3P as a tracer

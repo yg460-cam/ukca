@@ -101,15 +101,17 @@ INTEGER, PARAMETER :: ce = 512    ! CH4 emission-driven chemistry
 INTEGER, PARAMETER :: rm = 1024   ! Used to remove reactions that existed at
                                   ! previous chemistry versions but not at
                                   ! later ones
+INTEGER, PARAMETER :: dm = 2048   ! Yao update DMS+MeSH chemistry(ST+Aerosol only)
+INTEGER, PARAMETER :: hf = 4096   ! Yao add HPMTF aerosol&cloud uptake(ST+Aerosol only)  
 
 ! Define size of master chemistry
-INTEGER, PARAMETER :: n_chch_master = 357 ! number of known species
-INTEGER, PARAMETER :: n_het_master  =  18 ! number of heterogeneous reactions
+INTEGER, PARAMETER :: n_chch_master = 374 ! old=357 number of known species; Yao add 13 to 370 for new marine S; Yao 370+4 more for MTMP testing
+INTEGER, PARAMETER :: n_het_master  =  20 ! old=18 number of heterogeneous reactions; !Yao +2 HPMTF het+aqueous reactions
 INTEGER, PARAMETER :: n_dry_master  = 162 ! number of dry deposition reactions
 INTEGER, PARAMETER :: n_wet_master  = 160 ! number of wet deposition reactions
-INTEGER, PARAMETER :: n_bimol_master = 1212 ! number of bimolecular reactions
-INTEGER, PARAMETER :: n_ratj_master = 183 ! number of photolysis reactions
-INTEGER, PARAMETER :: n_ratt_master = 116 ! number of termolecular reactions
+INTEGER, PARAMETER :: n_bimol_master = 1249 ! old=1212 number of bimolecular reactions; Yao +37 for new S chemV3
+INTEGER, PARAMETER :: n_ratj_master = 186 ! old=183 number of photolysis reactions; Yao +3 for new S chemV3
+INTEGER, PARAMETER :: n_ratt_master = 121 ! old=116 number of termolecular reactions; Yao +4 for new S; 120+1 more for MTMP related reactions
 
 ! Start and end ranges for each section of arrays. Makes adding extra reactions
 ! to multi-table arrays easier
@@ -498,7 +500,8 @@ chch_t1(92,'HO2S      ',1,'SS        ','          ',0,1,t,0,0,107)             &
 
 
 ! Species definitions continued
-chch_defs_master(150:244)=[                                                    &
+! Yao increase the ending array size by +6: old=244
+chch_defs_master(150:250)=[                                                    &
 !  93
 chch_t1(93,'s-BuOO    ',1,'SS        ','          ',0,0,r,0,0,107),            &
 !  94
@@ -594,18 +597,32 @@ chch_t1(135,'HOC2H4NO3 ',1,'TR        ','          ',1,1,cs,0,0,119),          &
 chch_t1(136,'PHAN      ',1,'TR        ','          ',1,0,cs,0,0,107),          &
 ! WD + DD in CS2
 chch_t1(136,'PHAN      ',1,'TR        ','          ',1,1,cs,0,0,119),          &
+! Yao add new species from CS (MeS,MeSO,MeSO2,MeSO3,MSIA) to ST 121 version
+! remember to change this sub-array size accordlingly
 ! 137
 chch_t1(137,'MeSCH2OO  ',1,'TR        ','          ',0,0,cs,a,0,107),          &
+! 137 is the number in CRIStrat, continue the usage here
+chch_t1(137,'MeSCH2OO  ',1,'TR        ','          ',0,0,st,dm,0,121),         &
 ! 138
 chch_t1(138,'MeS       ',1,'TR        ','          ',0,0,cs,a,0,107),          &
+! 138 is the number in CRIStrat, continue the usage here
+chch_t1(138,'MeS       ',1,'TR        ','          ',0,0,st,dm,0,121),         &
 ! 139
 chch_t1(139,'MeSO      ',1,'TR        ','          ',0,0,cs,a,0,107),          &
+! 139 is the number in CRIStrat, continue the usage here
+chch_t1(139,'MeSO      ',1,'TR        ','          ',0,0,st,dm,0,121),         &
 ! 140
 chch_t1(140,'MeSO2     ',1,'TR        ','          ',0,0,cs,a,0,107),          &
+! 140 is the number in CRIStrat, continue the usage here
+chch_t1(140,'MeSO2     ',1,'TR        ','          ',0,0,st,dm,0,121),         &
 ! 141
 chch_t1(141,'MeSO3     ',1,'TR        ','          ',0,0,cs,a,0,107),          &
+! 141 is the number in CRIStrat, continue the usage here
+chch_t1(141,'MeSO3     ',1,'TR        ','          ',0,0,st,dm,0,121),         &
 ! 142
 chch_t1(142,'MSIA      ',1,'TR        ','          ',0,0,cs,a,0,107),          &
+! 142 is the number in CRIStrat, continue the usage here
+chch_t1(142,'MSIA      ',1,'TR        ','          ',0,0,st,dm,0,121),         &
 ! 143 DD: 62,
 chch_t1(143,'CARB14    ',1,'TR        ','          ',1,0,cs,0,0,107),          &
 ! 144 DD: 63,          (200)
@@ -692,8 +709,8 @@ chch_t1(180,'RU12OOH   ',1,'TR        ','          ',1,1,cs,0,0,107),          &
 chch_t1(181,'RU10OOH   ',1,'TR        ','          ',1,1,cs,0,0,107)           &
 ]
 
-
-chch_defs_master(245:n_chch_master)=[                                          &
+!Yao increase the starting point by +6: old=245
+chch_defs_master(251:n_chch_master)=[                                          &
 ! 182 DD: 94,WD: 69,
 chch_t1(182,'NRU14OOH  ',1,'TR        ','          ',1,1,cs,0,0,107),          &
 ! 183 DD: 95,WD: 70,
@@ -919,7 +936,32 @@ chch_t1(282,'RU10NO3   ',1,'TR        ','          ',1,1,cs,0,0,119),          &
 ! 283
 chch_t1(283,'MACO3     ',1,'OO        ','          ',0,0,cs,rp,0,119),         &
 ! 284
-chch_t1(284,'SEC_ORG_I ',1,'TR        ','          ',1,1,st,a,0,132)           &
+chch_t1(284,'SEC_ORG_I ',1,'TR        ','          ',1,1,st,a,0,132),          &
+! Yao add new species that are not in CS; start increasing the number: 285
+! 285
+chch_t1(285,'MeSO2O2   ',1,'TR        ','          ',0,0,st,dm,0,121),         &
+! 286
+chch_t1(286,'HOOCH2S   ',1,'TR        ','          ',0,0,st,dm,0,121),         &
+! 287
+chch_t1(287,'HOOCH2SOO ',1,'TR        ','          ',0,0,st,dm,0,121),         &
+! 288
+chch_t1(288,'HPMTF     ',1,'TR        ','          ',0,0,st,dm,0,121),         &
+! 289
+chch_t1(289,'OCHSOH    ',1,'TR        ','          ',0,0,st,dm,0,121),         &
+! 290
+chch_t1(290,'TPA       ',1,'TR        ','          ',0,0,st,dm,0,121),         &
+! 291 add MeSH realted species;due to MeSH has emissions,it has to have a
+! qualifier=a (not dm) to enable the standard ST scheme to run with MeSH emis
+! file as what DMS has as a tracer
+chch_t1(291,'MeSH      ',1,'TR        ','          ',0,0,st,a,0,121),          &
+! 292
+chch_t1(292,'MeSOO     ',1,'TR        ','          ',0,0,st,dm,0,121),         &
+! 293 add 3 more MTMP related new species below
+chch_t1(293,'MeSCH2OOH ',1,'TR        ','          ',0,0,st,dm,0,121),         &
+! 294
+chch_t1(294,'MeSCHO    ',1,'TR        ','          ',0,0,st,dm,0,121),         &
+! 295
+chch_t1(295,'HPMTMP    ',1,'TR        ','          ',0,0,st,dm,0,121)          &
 ]
 
 
@@ -977,7 +1019,14 @@ rath_t1(17,'N2O5      ','          ','HONO2     ','          ','          ',   &
 '          ', 2.000, 0.000, 0.000, 0.000, ti+st+r+cs,th,0,107),                &
 ! Heterogeneous
 rath_t1(18,'HO2       ','          ','H2O2      ','          ','          ',   &
-'          ', 0.500, 0.000, 0.000, 0.000, ti+st,th,0,107)  ]
+'          ', 0.500, 0.000, 0.000, 0.000, ti+st,th,0,107),                     &
+!++Yao Add new HPMTF heterogeneous reaction here:
+rath_t1(19,'HPMTF     ','          ','NULL3     ','          ','          ',   &
+'          ', 0.000, 0.000, 0.000, 0.000, st,hf,0,121),                        &
+!++Yao HPMTF aqueous phase reaction here:
+rath_t1(20,'HPMTF     ','          ','NULL4     ','          ','          ',   &
+'          ', 0.000, 0.000, 0.000, 0.000, st,hf,0,121)                         &  
+]
 
 ! ----------------------------------------------------------------------
 
@@ -1542,7 +1591,16 @@ ratj_t1(157,'UCARB12   ','PHOTON    ','CARB7     ','CO        ','HO2       ',  &
      '          ', 1.0,2.0,2.0,0.0, 25.000,'jmacr2    ',cs,0,0,119),           &
 ! 158 CS2
 ratj_t1(158,'CARB3     ','PHOTON    ','CO        ','CO        ','H2        ',  &
-     '          ', 0.0,0.0,0.0,0.0, 100.00,'jcb3b     ',cs,0,0,119)            &
+     '          ', 0.0,0.0,0.0,0.0, 100.00,'jcb3b     ',cs,0,0,119),           &
+! 159 Yao +3 new photolosis for new S chemistry
+ratj_t1(159,'HPMTF     ','PHOTON    ','HOOCH2S   ','HO2       ','CO        ',  &
+     '          ', 0.0,0.0,0.0,0.0, 67.000,'jhpmtf    ',st,dm,0,121),          &
+! 160
+ratj_t1(160,'OCHSOH    ','PHOTON    ','CO        ','HO2       ','SO2       ',  &
+     'HO2       ', 0.0,0.0,0.0,0.0, 67.000,'jmtf      ',st,dm,0,121),          &
+! 161
+ratj_t1(161,'MeSCHO    ','PHOTON    ','MeS       ','CO        ','HO2       ',  &
+     '          ', 0.0,0.0,0.0,0.0, 67.000,'jmtf      ',st,dm,0,121)           &
 ]
 
 
@@ -1868,8 +1926,9 @@ ratt_t1(41,'MeOO      ','NO2       ','MeO2NO2   ','m         ',    0.36,       &
 ratt_t1(42,'DMS       ','OH        ','DMSO      ','HO2       ',     0.0,       &
   9.50e-39,  0.00, -5270, 7.50e-29,  0.00, -5610, 0.00, 0.00,cs,a,0,107),      &
 ! updates for 121 - include for st - see also T051, replaces B201
+! Yao keep the reaction below for standard ST 121 version;add dm to disqual
 ratt_t1(42,'DMS       ','OH        ','DMSO      ','HO2       ',     0.0,       &
-  3.80e-39,  0.00, -5270, 3.00e-29,  0.00, -5610, 0.00, 0.00,st,a,0,121),      &
+  3.80e-39,  0.00, -5270, 3.00e-29,  0.00, -5610, 0.00, 0.00,st,a,dm,121),     &
 !  T043
 ratt_t1(43,'RU14O2    ','m         ','UCARB10   ','HCHO      ',     0.0,       &
   0.0,  0.0, 0.0, 6.20e10, 0.0, 9750, 2.00, 2.00,cs,0,0,119),                  &
@@ -1896,8 +1955,27 @@ ratt_t1(50,'RU10AO2   ','m         ','OH        ','m         ',     0.0,       &
   0.0,  0.0,0.0,1.50e7 ,0.0, 5300.00,2.00, 2.00,cs,0,0,119),                   &
 !  T051
 ! updates for 121 - include for st - see also T042, replaces B201
+! Yao keep the reaction below for standard ST 121 version;add dm to disqual
 ratt_t1(51,'DMS       ','OH        ','SO2       ','MeOO      ',     0.0,       &
-  5.70e-39,  0.00, -5270, 4.50e-29,  0.00, -5610, 1.00, 2.00,st,a,0,121)       &
+  5.70e-39,  0.00, -5270, 4.50e-29,  0.00, -5610, 1.00, 2.00,st,a,dm,121),     &
+!  T052 
+! Yao +4 new termolecular reactions for new DMS+MeSH chemistry
+! detailed calculations are added to asad_trimol.F90
+ratt_t1(52,'DMS       ','OH        ','DMSO       ','HO2      ',     0.0,       &
+  8.20e-39,  0.00, -5376, 2.20e-6,  0.00, -3644, 0.00, 0.00,st,dm,0,121),      &
+!  T053 
+ratt_t1(53,'MeSO2     ','          ','MeOO       ','SO2      ',     0.0,       &
+  1.70e15,  0.00, 8400,     1,  0.00,  -1.8e6, 0.00, 0.00,st,dm,0,121),        &
+!  T054 
+ratt_t1(54,'MeSO2O2   ','          ','MeSO2      ','         ',     0.0,       &
+  1.03e-16,  0.00, -1580,  1.35e-4,  0.0,  8.86e-2, 0.0, 0.0,st,dm,0,121),     &
+!  T055 
+ratt_t1(55,'MeSOO     ','          ','MeS        ','         ',     0.0,       &
+  1.20e-16,  0.00, -1580,  1.4e-26,  0.00, -4850, 0.00, 0.00,st,dm,0,121),     &
+! Add MTMP reactions: HPMTMP isomerisation, special case in asad_trimol.F90
+!  T056 
+ratt_t1(56,'HPMTMP    ','          ','HPMTF      ','OH       ',     0.0,       &
+  6.10e11,  0.00, 9500,     1,  0.00,  -1.10e8, 0.00, 0.00,st,dm,0,121)        &
 ]
 
 !----------------------------------------------------------------------
@@ -3056,8 +3134,10 @@ ratb_t1(84,'N         ','O2        ','NO        ','O(3P)     ','          ',   &
 ! Not in strat scheme
 ! Added N2O5+H2O gasphase reaction to CRI-Strat temporarily to account for loss
 ! of N2O5, at least until tropospheric heterogeneous chemistry is working...
+! Yao: this is a double-counted reaction when trop_hetchem is enabled
+! Yao: original k0=2.50e-22,put k0 to 0 when trop_hetchem is enabled
 ratb_t1(85,'N2O5      ','H2O       ','HONO2     ','HONO2     ','          ',   &
- '          ',2.50e-22, 0.00,0.00,0.00,0.00,0.00,0.00,ti+t+st+cs,0,0,107),     &
+ '          ',0.00, 0.00,0.00,0.00,0.00,0.00,0.00,ti+t+st+cs,0,0,107),         &
 ! B086 Poschl00
 ratb_t1(86,'NO        ','ISO2      ','ISON      ','          ','          ',   &
 '          ',1.12e-13,  0.00, -360.00, 0.00, 0.00, 0.00, 0.00,ti+st,0,0,107),  &
@@ -3863,11 +3943,14 @@ ratb_t1(199,'CS2       ','OH        ','COS       ','SO2       ','          ',  &
 ratb_t1(199,'CS2       ','OH        ','SO2       ','COS       ','          ',  &
 '          ',8.80e-16,  0.00,  -2300.00, 0.00, 0.00, 0.00, 0.00, ti,a,0,107),  &
 ! B200
+! Yao remove the earilier version of this reaction because it is also in ST
+! and will be chosen if its disqualifier=0
 ratb_t1(200,'DMS       ','OH        ','SO2       ','          ','          ',  &
-'          ',1.20e-11,  0.00,  260.00, 0.00, 0.00, 0.00, 0.00, s+st+r,a,0,107),&
+'          ',1.20e-11,  0.00,  260.00, 0.00, 0.00, 0.00, 0.0, s+st+r,a,dm,107),&
 ! updates for 121 - s & st only
+! Yao keep the reaction below for standard ST 121 version;add dm to disqual
 ratb_t1(200,'DMS       ','OH        ','SO2       ','          ','          ',  &
-'          ',1.20e-11,  0.00,  280.00, 0.00, 0.00, 0.00, 0.00, s+st,a,0,121),  &
+'          ',1.20e-11,  0.00,  280.00, 0.00, 0.00, 0.00, 0.00, s+st,a,dm,121), &
 ! Fractional production of MeOO can't be 0
 ratb_t1(200,'DMS       ','OH        ','SO2       ','DMSO      ','MeOO      ',  &
 '          ',3.04e-12,  0.00, -350.00, 0.60, 0.40, 0.00, 0.00, ti,a,0,107),    &
@@ -3888,8 +3971,10 @@ ratb_t1(201,'DMS       ','OH        ','SO2       ','DMSO      ','          ',  &
 '          ',3.04e-12,  0.00, -350.00, 0.60, 0.40, 0.00, 0.00, ol,a,0,107),    &
 ! B202
 ! Incomplete products
+! Yao remove the earilier version of this reaction because it is also in ST
+! and will be chosen if its disqualifier=0
 ratb_t1(202,'DMS       ','NO3       ','SO2       ','          ','          ',  &
-'          ',1.90e-13,  0.00, -500.00, 0.0, 0.0, 0.0, 0.0, s+st+ol+r,a,0,107)  &
+'          ',1.90e-13,  0.0, -500.00, 0.0, 0.0, 0.0, 0.0, s+st+ol+r,a,dm,107)  &
 ]
 
 
@@ -3900,8 +3985,9 @@ n_ratb_e = n_ratb_s+60
 ratb_defs_master(n_ratb_s:n_ratb_e) = [                                        &
 ! B202
 ! updates for 121 - s & st only
+! Yao keep the reaction below for standard ST 121 version;add dm to disqual
 ratb_t1(202,'DMS       ','NO3       ','SO2       ','          ','          ',  &
-'          ',1.90e-13,  0.00, -530.00, 0.0, 0.0, 0.0, 0.0, s+st,a,0,121),      &
+'          ',1.90e-13,  0.00, -530.00, 0.0, 0.0, 0.0, 0.0, s+st,a,dm,121),     &
 ratb_t1(202,'DMS       ','NO3       ','SO2       ','HONO2     ','MeOO      ',  &
 'HCHO      ',1.90e-13,  0.00, -500.00, 0.00, 0.00, 0.00, 0.00, ti,a,0,107),    &
 ! B203
@@ -3914,11 +4000,14 @@ ratb_t1(204,'DMSO      ','OH        ','SO2       ','          ','          ',  &
 '          ',5.80e-11,  0.00,    0.00, 0.60, 0.00, 0.00, 0.00, ol+r,a,0,107),  &
 ratb_t1(204,'DMSO      ','OH        ','SO2       ','MSA       ','          ',  &
 '          ',5.80e-11,  0.00,    0.00, 0.60, 0.40, 0.00, 0.00, ti,a,0,107),    &
+! Yao remove the earilier version of this reaction because it is also in ST
+! and will be chosen if its disqualifier=0
 ratb_t1(204,'DMSO      ','OH        ','SO2       ','MSA       ','          ',  &
-'          ',5.80e-11,  0.00,    0.00, 0.60, 0.40, 0.00, 0.00, st,a,0,117),    &
+'          ',5.80e-11,  0.00,    0.00, 0.60, 0.40, 0.00, 0.0, st,a,dm,117),    &
 ! updates for 121
+! Yao keep the reaction below for standard ST 121 version;add dm to disqual
 ratb_t1(204,'DMSO      ','OH        ','SO2       ','MSA       ','          ',  &
-'          ',6.10e-12,  0.00, -800.00, 0.60, 0.40, 0.00, 0.00, st,a,0,121),    &
+'          ',6.10e-12,  0.00, -800.00, 0.60, 0.40, 0.00, 0.00, st,a,dm,121),   &
 ! B205
 ! Not in TIA scheme. Incomplete products
 ratb_t1(205,'H2S       ','O(3P)     ','OH        ','SO2       ','          ',  &
@@ -5913,11 +6002,11 @@ ratb_t1(646,'OH        ','NRU12OOH  ','NOA       ','CO        ','OH        ',  &
 '          ',2.65e-11,  0.00,    0.00, 0.00, 0.00, 0.00, 0.00,cs,0,0,107)      &
 ]
 
-! Start and end bounds for FINAL section of ratb_defs.
-! This one must end on n_bimol_master!
-! Remember to increment n_bimol_master if you add a reaction in any ratb array
+! Start and end bounds for 17th section of ratb_defs.
+! This section reaches the maximum length, no new reactions can be added here
 n_ratb_s = n_ratb_e+1
-ratb_defs_master(n_ratb_s:n_bimol_master) = [                                  &
+n_ratb_e = n_ratb_s+104
+ratb_defs_master(n_ratb_s:n_ratb_e) = [                                        &
 ! B647
 ratb_t1(647,'OH        ','HOC2H4OOH ','HOCH2CHO  ','OH        ','          ',  &
 '          ',2.13e-11,  0.00,    0.00, 0.00, 0.00, 0.00, 0.00,cs,0,0,107),     &
@@ -6233,7 +6322,126 @@ ratb_t1(744,'O3        ','C5H8      ','OH        ','          ','          ',  &
 '          ',3.93e-15,  0.00, 1913.00, 0.54, 0.00, 0.00, 0.00,r,0,0,107),      &
 ! B745 - updates for 121
 ratb_t1(745,'HO2       ','EtCO3     ','OH        ','EtOO      ','CO2       ',  &
-'          ',1.89e-13,  0.00,  -1040.00, 0.00, 0.00, 0.00, 0.00,st,0,0,121)    &
+'          ',1.89e-13,  0.00,  -1040.00, 0.00, 0.00, 0.00, 0.00,st,0,0,121)   &
+]
+
+! Start and end bounds for FINAL section of ratb_defs.
+! This one must end on n_bimol_master!
+! Yao add new final section as the previous section reaches the maximum size
+n_ratb_s = n_ratb_e+1
+ratb_defs_master(n_ratb_s:n_bimol_master) = [                                  &
+! B746 Yao starts new DMS+MeSH chemistry
+ratb_t1(746,'DMS       ','OH        ','MeSCH2OO  ','H2O       ','          ',  &
+'          ',1.20e-11,  0.00,  280.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),    &
+! B747
+ratb_t1(747,'DMS       ','NO3       ','MeSCH2OO  ','HONO2     ','          ',  &
+'          ',1.90e-13,  0.00,  -530.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B748
+ratb_t1(748,'DMSO      ','OH        ','MSIA      ','MeOO      ','          ',  &
+'          ',6.10e-12,  0.00,  -800.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B749 
+ratb_t1(749,'HOOCH2S   ','O3        ','SO2       ','HCHO      ','OH        ',  &
+'          ',1.50e-12,  0.00,  -360.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B750 
+ratb_t1(750,'HOOCH2S   ','O2        ','HOOCH2SOO ','          ','          ',  &
+'          ',1.20e-16,  0.00, -1580.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B751 
+ratb_t1(751,'HOOCH2SOO ','          ','TPA       ','HO2       ','          ',  &
+'          ',3.82e4,  14.02,  2556.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),    &
+! B752 
+ratb_t1(752,'HOOCH2SOO ','          ','HOOCH2S   ','          ','          ',  &
+'          ',1.50e5,   0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),    &
+! B753 
+ratb_t1(753,'HOOCH2SOO ','          ','SO2       ','HCHO      ','OH       ',   &
+'          ',       5,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B754 
+ratb_t1(754,'HPMTF     ','OH        ','HOOCH2S   ','CO        ','H2O       ',  &
+'          ',1.59e-11,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B755 
+ratb_t1(755,'HPMTF     ','OH        ','COS       ','HCHO      ','OH        ',  &
+'H2O       ',1.58e-12,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B756
+ratb_t1(756,'MSIA      ','OH        ','MeSO2     ','H2O       ','          ',  &
+'          ',9.00e-11,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B757 
+ratb_t1(757,'OCHSOH    ','OH        ','COS       ','OH        ','          ',  &
+'          ',1.40e-12,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B758
+ratb_t1(758,'TPA       ','OH        ','COS       ','OH        ','          ',  &
+'          ',7.00e-12,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B759
+ratb_t1(759,'TPA       ','OH        ','OCHSOH    ','OH        ','          ',  &
+'          ',4.30e-11,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B760
+ratb_t1(760,'MeSH      ','OH        ','MeS      ','H2O       ','          ',   &
+'          ',9.90e-12,  0.00,  -360.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B761 
+ratb_t1(761,'MeSH      ','NO3       ','MeS       ','HONO2     ','          ',  &
+'          ',4.40e-13,  0.00,  -210.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B762 
+ratb_t1(762,'MeS       ','O3        ','MeSO      ','          ','          ',  &
+'          ',1.50e-12,  0.00,  -360.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B763 
+ratb_t1(763,'MeS       ','O2        ','MeSOO     ','          ','          ',  &
+'          ',1.20e-16,  0.00, -1580.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B764 
+ratb_t1(764,'MeSO      ','NO2       ','MeSO2     ','NO        ','          ',  &
+'          ',9.0e-12,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),    &
+! B765 
+ratb_t1(765,'MeSO      ','O3        ','MeOO      ','SO2       ','          ',  &
+'          ',4.00e-13,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B766 
+ratb_t1(766,'MeSOO     ','          ','MeOO      ','SO2       ','          ',  &
+'          ',7.00e14,  0.00,   9659.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B767 Yao starts new DMS+MeSH chemistry
+ratb_t1(767,'MeSO2     ','O2        ','MeSO2O2   ','          ','          ',  &
+'          ',1.03e-16,  0.0,  -1580.00, 0.0, 0.0, 0.0, 0.00,st,dm,0,121),      &
+! B768
+ratb_t1(768,'MeSO2O2   ','HO2       ','MeSO3     ','OH        ','          ',  &
+'          ',2.29e-13,  0.0,   -980.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B769
+ratb_t1(769,'MeSO2O2   ','HO2       ','MSA       ','O3        ','          ',  &
+'          ',7.80e-14,  0.0,   -980.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B770
+ratb_t1(770,'MeSO2O2   ','NO        ','MeSO3     ','NO2       ','          ',  &
+'          ',1.0e-11,  0.00,      0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B771
+ratb_t1(771,'MeSO2O2   ','RO2       ','MeSO3     ','          ','          ',  &
+'          ',7.0e-12,  0.00,      0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B772
+ratb_t1(772,'MeSO2O2   ','RO2       ','MSA       ','          ','          ',  &
+'          ',3.0e-12,  0.00,      0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B773 
+ratb_t1(773,'MeSO3     ','DMS       ','MSA       ','MeSCH2OO  ','          ',  &
+'          ',1.45e-13,  0.00,  0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),      &
+! B774 
+ratb_t1(774,'MeSO3     ','          ','MeOO      ','SO3       ','          ',  &
+'          ',5.40e12,  0.00,  9411.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),    &
+! B775
+ratb_t1(775,'MSA       ','OH        ','MeSO3     ','H2O       ','          ',  &
+'          ',2.24e-14,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! Add MTMP related reactions below
+! B776
+ratb_t1(776,'MeSCH2OO  ','HO2       ','MeSCH2OOH ','          ','          ',  &
+'          ',1.13e-13,  0.00,  -1300.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),  &
+! B777
+ratb_t1(777,'MeSCH2OO  ','NO        ','MeS       ','HCHO      ','NO2       ',  &
+'          ',4.90e-12,  0.00,  -260.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B778
+ratb_t1(778,'MeSCH2OO  ','RO2       ','MeS       ','HCHO      ','          ',  &
+'          ',3.74e-12,  0.00,    0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),    &
+! B779
+ratb_t1(779,'MeSCH2OOH ','OH        ','MeSCHO    ','          ','          ',  &
+'          ',7.03e-11,  0.00,     0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),   &
+! B780
+ratb_t1(780,'MeSCHO    ','OH        ','MeS       ','CO        ','          ',  &
+'          ',1.23e-11,  0.00,    0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),    &
+! B781
+ratb_t1(781,'MeSCH2OO  ','          ','HPMTMP    ','          ','          ',  &
+'          ',2.39e9,  0.00,  7278.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121),     &
+! B782 
+ratb_t1(782,'MeSO3     ','MeSH      ','MSA       ','MeS       ','          ',  &
+'          ',1.02e-12,  0.00,  0.00, 0.00, 0.00, 0.00, 0.00,st,dm,0,121)       &
 ]
 
 !----------------------------------------------------------------------
@@ -8402,6 +8610,17 @@ IF (ukca_config%l_ukca_emsdrvn_ch4) qualifier = qualifier + ce
 ! (dis)qualifier to remove reactions used in previous chemistry versions
 ! introduced at version 121.
 IF (ukca_config%i_ukca_chem_version >= 121) qualifier = qualifier + rm
+!++Yao add two new qualifiers for DMS+MeSH chemistry, dm
+! and for HPMTF cloud and aerosol uptake, hf
+IF (ukca_config%l_ukca_st_dms_mesh) qualifier = qualifier + dm
+IF (ukca_config%l_ukca_st_hpmtf_a) qualifier = qualifier + hf
+
+! Yao Add debug print statements
+WRITE (umMessage,'(A,L1,A,L1,A,I9)') &
+    'Yao Debug: l_ukca_st_dms_mesh=', ukca_config%l_ukca_st_dms_mesh, &
+    '  l_ukca_st_hpmtf_a=', ukca_config%l_ukca_st_hpmtf_a, &
+    '  qualifier=', qualifier
+CALL umPrint(umMessage,src=RoutineName)
 
 WRITE (umMessage,'(A,1X,I9)') 'UKCA_CHEM_MASTER: qualifier = ',qualifier
 CALL umPrint(umMessage,src=RoutineName)
@@ -8484,10 +8703,15 @@ END DO
 ! work out number of bimolecular reactions
 last_bimol = ratb_t1(0,'','','','','','',0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,0,0)
 
-IF (ANY(IAND(ratb_defs_master%qual,ratb_defs_master%disqual) > 0)) THEN
-  ierr=40
-  cmessage = 'Do not select and deselect the same bimol reactions.'
-END IF
+!++Yao commenting this out for DMS+MeSH chemistry case, because the origianl
+! standard ST DMS reactions must not be used when l_ukca_st_dms_mesh is true
+
+!IF (ANY(IAND(ratb_defs_master%qual,ratb_defs_master%disqual) > 0)) THEN
+!  ierr=40
+!  cmessage = 'Do not select and deselect the same bimol reactions.'
+!END IF
+
+!--Yao finish turning off the error check
 DO i=1,n_bimol_master
   ! only count if part of selected chemistry scheme
   IF (IAND(ratb_defs_master(i)%scheme,chem_scheme) > 0) THEN
@@ -8522,10 +8746,15 @@ END DO
 
 ! find number of termolecular reactions
 last_termol = ratt_t1(0,'','','','',0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,0,0)
-IF (ANY(IAND(ratt_defs_master%qual,ratt_defs_master%disqual) > 0)) THEN
-  ierr=50
-  cmessage = 'Do not select and deselect the same termol reactions.'
-END IF
+!++Yao commenting this out for DMS+MeSH chemistry case, because the origianl
+! standard ST DMS reactions must not be used when l_ukca_st_dms_mesh is true
+
+!IF (ANY(IAND(ratt_defs_master%qual,ratt_defs_master%disqual) > 0)) THEN
+!  ierr=50
+!  cmessage = 'Do not select and deselect the same termol reactions.'
+!END IF
+
+!--Yao finish turning off the error check
 DO i=1,n_ratt_master
   IF (IAND(ratt_defs_master(i)%scheme,chem_scheme) > 0) THEN
     IF (match(ratt_defs_master(i)%qual,ratt_defs_master(i)%disqual,qualifier)) &
@@ -8875,6 +9104,12 @@ IF ( PrintStatus > PrStatus_Min ) THEN
                          ratb_defs_new(i)%k0   ,ratb_defs_new(i)%alpha,        &
                          ratb_defs_new(i)%beta
     CALL umPrint(umMessage,src=RoutineName)
+    ! Yao New line added for scheme/qualifiers
+    WRITE (umMessage,'(3(1X,I5))')                                             &
+                         ratb_defs_new(i)%scheme,                              &
+                         ratb_defs_new(i)%qual,                                &
+                         ratb_defs_new(i)%disqual
+    CALL umPrint(umMessage,src=RoutineName)
   END DO
 END IF
 WRITE (umMessage,'(A8,I4)') 'jppj   = ',jppj
@@ -8906,6 +9141,12 @@ IF ( PrintStatus > PrStatus_Min ) THEN
       ratt_defs_new(i)%alpha1,ratt_defs_new(i)%beta1,ratt_defs_new(i)%k2,      &
       ratt_defs_new(i)%alpha2,ratt_defs_new(i)%beta2,ratt_defs_new(i)%version
     CALL umPrint(umMessage,src=RoutineName)
+    ! Yao New line added for scheme/qualifiers
+    WRITE (umMessage,'(3(1X,I5))')                                             &
+                         ratt_defs_new(i)%scheme,                              &
+                         ratt_defs_new(i)%qual,                                &
+                         ratt_defs_new(i)%disqual
+    CALL umPrint(umMessage,src=RoutineName)
   END DO
 END IF
 WRITE(umMessage,'(A8,I4)') 'jphk   = ',jphk
@@ -8918,6 +9159,12 @@ IF ( PrintStatus > PrStatus_Min ) THEN
       rath_defs_new(i)%react1,rath_defs_new(i)%react2,rath_defs_new(i)%prod1,  &
       rath_defs_new(i)%prod2,rath_defs_new(i)%prod3,rath_defs_new(i)%prod4,    &
       rath_defs_new(i)%version
+    CALL umPrint(umMessage,src=RoutineName)
+    ! Yao New line added for scheme/qualifiers
+    WRITE (umMessage,'(3(1X,I5))')                                             &
+                         rath_defs_new(i)%scheme,                              &
+                         rath_defs_new(i)%qual,                                &
+                         rath_defs_new(i)%disqual
     CALL umPrint(umMessage,src=RoutineName)
   END DO
 END IF
@@ -8971,6 +9218,8 @@ LOGICAL FUNCTION match(qual, disqual, qualifier)
 ! If qual > 0, only select if the corresponding flag match is True.
 ! If disqual > 0, select if the corresponding flag is False,
 !                 deselect if the corresponding flag is True.
+!++Yao Disqualifier trumps qualifier: if both qual and disqual
+!      are > 0, the item is deselected
 IMPLICIT NONE
 
 INTEGER, INTENT(IN) :: qual, disqual, qualifier

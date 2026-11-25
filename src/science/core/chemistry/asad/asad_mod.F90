@@ -331,6 +331,7 @@ INTEGER :: ntro3, ntroh, ntrho2, ntrno
 INTEGER :: nspo1d, nspo3p, nspo3, nspoh
 INTEGER :: nspho2, nspno, nspn, nsph
 INTEGER :: ih_o3, ih_h2o2, ih_so2, ih_hno3 ! index for soluble species
+INTEGER :: ih_hpmtf                         !++Yao Index for soluble species HPMTF
 INTEGER :: ih_o3_const                     ! index for soluble species
                                            !  as constant species
 INTEGER :: ihso3_h2o2                      ! Index for HSO3- + H2O2(aq) reaction
@@ -345,6 +346,8 @@ INTEGER :: in2o5_h                         ! Index for N2O5 => HONO2 heterog.
 INTEGER :: iho2_h                          ! Index for HO2 + HO2 => H2O2
                                            ! heterogeneous reaction
 
+INTEGER :: ihpmtf_h                        !Yao Index for HPMTF heterogeneous reaction
+INTEGER :: ihpmtf_aq                       !Yao Index for HPMTF aqueous reaction
 INTEGER :: jsro2                           ! Index for summed RO2 concentration
 
 LOGICAL :: ljacx
@@ -555,14 +558,15 @@ IF (method == int_method_NR) THEN
   ! Set size of arrays for NR solver. Needs to be larger for CRI-Strat
   ! mechanism, should be smaller for all others to keep runtime down.
   ! Should be tuned for each mechanism to improve speed
+  ! Yao increase these sizes for new S chemistry
   IF (ukca_config%l_ukca_cristrat) THEN
     spfjsize_max = 3000
     maxterms     = 345
     maxfterms    = 300
   ELSE
-    spfjsize_max = 1000
-    maxterms     = 160
-    maxfterms    = 100
+    spfjsize_max = 1500
+    maxterms     = 200
+    maxfterms    = 150
   END IF
 
   ! Allocate production and loss Jacobian arrays for NR solver

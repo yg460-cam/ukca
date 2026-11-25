@@ -65,6 +65,8 @@ TYPE :: emdiags_struct
   LOGICAL :: l_em_etcho
   LOGICAL :: l_em_hoch2cho
   LOGICAL :: l_em_mek
+  ! Yao add New emis
+  LOGICAL :: l_em_mesh
 
 
   ! Pointers to hold emission diagnostics
@@ -104,6 +106,8 @@ TYPE :: emdiags_struct
   REAL, POINTER :: em_etcho   (:,:)
   REAL, POINTER :: em_hoch2cho(:,:)
   REAL, POINTER :: em_mek     (:,:)
+  ! Yao add New emis
+  REAL, POINTER :: em_mesh    (:,:)
 
 END TYPE emdiags_struct
 

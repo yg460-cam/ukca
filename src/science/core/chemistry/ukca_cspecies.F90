@@ -135,6 +135,7 @@ INTEGER, SAVE, PUBLIC :: nn_tolp1
 INTEGER, SAVE, PUBLIC :: nn_cfcl3
 INTEGER, SAVE, PUBLIC :: nn_cf2cl2
 INTEGER, SAVE, PUBLIC :: nn_nh3
+INTEGER, SAVE, PUBLIC :: nn_hpmtf  !Yao for HPMTF uptake
 
 ! Advected tracers
 REAL, SAVE, ALLOCATABLE, PUBLIC :: c_species(:)
@@ -184,7 +185,9 @@ USE ukca_constants,  ONLY: c_br, c_brcl, c_bro, c_brono2, c_buoo,              &
     c_txcarb22, c_ru12pan, c_rtn26pan, c_aroh14, c_aroh17, c_arnoh14,          &
     c_arnoh17, c_anhy, c_cri,c_dhpcarb9, c_hpucarb12, c_hucarb9, c_iepox,      &
     c_hmml, c_dhpr12ooh, c_dhcarb9, c_ru12no3, c_ru10no3, c_dhpr12o2,          &
-    c_ru10ao2, c_maco3
+    c_ru10ao2, c_maco3, c_ch3so2o2, c_hooch2s,  c_hooch2soo, c_hpmtf,          &
+    c_ochsoh, c_tpa, c_ch3sh, c_ch3soo, c_ch3sch2ooh, c_ch3scho, c_hpmtmp
+!++ Yao add new conversion factor for new marine S species.
 
 
 USE asad_mod,        ONLY: advt, nadvt, speci, jpctr, jpspec
@@ -354,11 +357,11 @@ WHERE (advt == 'HOCH2CHO  ') c_species = c_hoch2cho
 WHERE (advt == 'HOC2H4OOH ') c_species = c_hoc2h4ooh
 WHERE (advt == 'HOC2H4NO3 ') c_species = c_hoc2h4no3
 WHERE (advt == 'PHAN      ') c_species = c_phan
-WHERE (advt == 'MeSCH2OO ') c_species = c_ch3sch2oo
-WHERE (advt == 'MeS      ') c_species = c_ch3s
-WHERE (advt == 'MeSO     ') c_species = c_ch3so
-WHERE (advt == 'MeSO2    ') c_species = c_ch3so2
-WHERE (advt == 'MeSO3    ') c_species = c_ch3so3
+WHERE (advt == 'MeSCH2OO  ') c_species = c_ch3sch2oo
+WHERE (advt == 'MeS       ') c_species = c_ch3s
+WHERE (advt == 'MeSO      ') c_species = c_ch3so
+WHERE (advt == 'MeSO2     ') c_species = c_ch3so2
+WHERE (advt == 'MeSO3     ') c_species = c_ch3so3
 WHERE (advt == 'MSIA      ') c_species = c_msia
 ! CRI intermediates with direct analogues to other species have
 ! exact mass defined where relevant for dry deposition rates
@@ -458,6 +461,18 @@ WHERE (advt == 'DHPR12OOH ') c_species = c_dhpr12ooh
 WHERE (advt == 'DHCARB9   ') c_species = c_dhcarb9
 WHERE (advt == 'RU12NO3   ') c_species = c_ru12no3
 WHERE (advt == 'RU10NO3   ') c_species = c_ru10no3
+! Yao add advected species for new marine S update
+WHERE (advt == 'MeSO2O2   ') c_species = c_ch3so2o2
+WHERE (advt == 'HOOCH2S   ') c_species = c_hooch2s
+WHERE (advt == 'HPMTF     ') c_species = c_hpmtf
+WHERE (advt == 'OCHSOH    ') c_species = c_ochsoh
+WHERE (advt == 'TPA       ') c_species = c_tpa
+WHERE (advt == 'MeSH      ') c_species = c_ch3sh
+WHERE (advt == 'MeSOO     ') c_species = c_ch3soo
+WHERE (advt == 'HOOCH2SOO ') c_species = c_hooch2soo
+WHERE (advt == 'MeSCH2OOH ') c_species = c_ch3sch2ooh
+WHERE (advt == 'MeSCHO    ') c_species = c_ch3scho
+WHERE (advt == 'HPMTMP    ') c_species = c_hpmtmp
 
 ! Mass for these species does not matter as not emitted or deposited
 ! Use default mass 150g/mole
@@ -769,6 +784,7 @@ nn_hoipo2    = 0
 nn_homvko2   = 0
 nn_tolp1     = 0
 nn_nh3 = 0
+nn_hpmtf     = 0   !Yao for HPMTF uptake
 
 !     Find species numbers
 
@@ -874,6 +890,9 @@ DO m=1,jpspec
     nn_cf2cl2 = m
   CASE ('NH3       ')
     nn_nh3 = m
+!++Yao find HPMTF number
+  CASE ('HPMTF     ')
+    nn_hpmtf  = m
   END SELECT
 END DO
 IF (printstatus > prstatus_oper) THEN
@@ -899,6 +918,8 @@ IF (printstatus > prstatus_oper) THEN
   WRITE(umMessage,'(A,1X,I6,A,1X,I6)') 'SO2: ',nn_so2,' H2O2: ',nn_h2o2
   CALL umPrint(umMessage,src='ukca_cspecies')
   WRITE(umMessage,'(A,1X,I6,A,1X,I6)') 'SO3: ',nn_so3,' H2SO4: ',nn_h2so4
+  CALL umPrint(umMessage,src='ukca_cspecies')
+  WRITE(umMessage,'(A,1X,I6,A,1X,I6)') 'Yao: HPMTF: ',nn_hpmtf
   CALL umPrint(umMessage,src='ukca_cspecies')
 END IF
 

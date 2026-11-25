@@ -163,6 +163,8 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       l_tracer_lumping,                                        &
                       l_ukca_ro2_ntp,                                          &
                       l_ukca_ro2_perm,                                         &
+                      l_ukca_st_dms_mesh,                                      &
+                      l_ukca_st_hpmtf_a,                                       &
                       l_ukca_intph,                                            &
                       l_ukca_scale_soa_yield_mt,                               &
                       l_ukca_scale_soa_yield_isop,                             &
@@ -498,6 +500,8 @@ LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_quasinewton
 LOGICAL, OPTIONAL, INTENT(IN) :: l_tracer_lumping
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_ro2_ntp
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_ro2_perm
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_st_dms_mesh
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_st_hpmtf_a
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_intph
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_het_psc
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_limit_nat
@@ -884,7 +888,10 @@ IF (ukca_config%i_ukca_chem /= i_ukca_chem_off) THEN
       ukca_config%i_ukca_topboundary = i_ukca_topboundary
     IF (PRESENT(l_ukca_ro2_ntp)) ukca_config%l_ukca_ro2_ntp = l_ukca_ro2_ntp
     IF (PRESENT(l_ukca_ro2_perm)) ukca_config%l_ukca_ro2_perm = l_ukca_ro2_perm
-
+    IF (PRESENT(l_ukca_st_dms_mesh))                                           &
+      ukca_config%l_ukca_st_dms_mesh = l_ukca_st_dms_mesh
+    IF (PRESENT(l_ukca_st_hpmtf_a))                                            &
+      ukca_config%l_ukca_st_hpmtf_a = l_ukca_st_hpmtf_a
   END IF
 
   ! Configuration specific to interactive dry-deposition scheme

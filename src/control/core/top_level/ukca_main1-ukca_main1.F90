@@ -370,6 +370,8 @@ REAL, ALLOCATABLE :: ls_ppn3d(:,:,:)
 REAL, ALLOCATABLE :: conv_ppn3d(:,:,:)
 REAL, ALLOCATABLE :: delso2_wet_h2o2(:,:,:)
 REAL, ALLOCATABLE :: delso2_wet_o3(:,:,:)
+REAL, ALLOCATABLE :: delhpmtf_wet_aq(:,:,:) !yao
+REAL, ALLOCATABLE :: delhpmtf_het_aer(:,:,:) !yao
 REAL, ALLOCATABLE :: delh2so4_chem(:,:,:)  ! Rate of net chem Pdn H2SO4
 REAL, ALLOCATABLE :: delso2_drydep(:,:,:)
 REAL, ALLOCATABLE :: delso2_wetdep(:,:,:)
@@ -982,6 +984,8 @@ IF (ukca_config%l_ukca_chem .OR. ukca_config%l_ukca_mode) THEN
   ! SO2 fluxes are required in chemistry_ctl
   ALLOCATE(delSO2_wet_h2o2(row_length,rows,model_levels))
   ALLOCATE(delSO2_wet_o3(row_length,rows,model_levels))
+  ALLOCATE(delhpmtf_wet_aq(row_length,rows,model_levels)) !yao
+  ALLOCATE(delhpmtf_het_aer(row_length,rows,model_levels)) !yao
   ALLOCATE(delh2so4_chem(row_length,rows,model_levels))
   ALLOCATE(delSO2_drydep(row_length,rows,model_levels))
   ALLOCATE(delSO2_wetdep(row_length,rows,model_levels))
@@ -989,6 +993,8 @@ IF (ukca_config%l_ukca_chem .OR. ukca_config%l_ukca_mode) THEN
   ! Initialise fluxes to zero as may not be filled by chemistry
   delSO2_wet_h2o2(:,:,:)=0.0
   delSO2_wet_o3(:,:,:)=0.0
+  delhpmtf_wet_aq(:,:,:)=0.0 !yao
+  delhpmtf_het_aer(:,:,:)=0.0 !yao
   delh2so4_chem(:,:,:)=0.0
   delSO2_drydep(:,:,:)=0.0
   delSO2_wetdep(:,:,:)=0.0
@@ -2226,6 +2232,7 @@ IF (ukca_config%l_ukca_chem) THEN
     IF (ukca_config%l_ukca_offline_be) THEN
 
       ! Offline chemistry with explicit backward-Euler solver
+      !Yao add all_ntp to ukca_chemistry_ctl_be()
       CALL ukca_chemistry_ctl_be(                                              &
            row_length, rows, model_levels,                                     &
            theta_field_size, tot_n_pnts,                                       &
@@ -2237,6 +2244,7 @@ IF (ukca_config%l_ukca_chem) THEN
            q_chem,                                                             &
            qcl,                                                                &
            all_tracers(:,:,:,1:n_chem_tracers+n_aero_tracers),                 &
+           all_ntp,                                                            &
            cloud_frac,                                                         &
            grid_volume,                                                        &
            ! Extra variables for new dry dep scheme
@@ -2357,6 +2365,8 @@ IF (ukca_config%l_ukca_chem) THEN
            uph2so4inaer,                                                       &
            delso2_wet_h2o2,                                                    &
            delso2_wet_o3,                                                      &
+           delhpmtf_wet_aq,                                                    &
+           delhpmtf_het_aer,                                                   &
            delh2so4_chem,                                                      &
            so4_sa,                                                             &
            ! Diagnostics
@@ -2411,6 +2421,7 @@ IF (ukca_config%l_ukca_chem) THEN
 
     ELSE
 
+      !Yao add delhpmtf_wet_aq, delhpmtf_het_aer to ukca_chemistry_ctl()
       CALL ukca_chemistry_ctl(                                                 &
            row_length, rows, model_levels,                                     &
            theta_field_size, tot_n_pnts,                                       &
@@ -2431,6 +2442,8 @@ IF (ukca_config%l_ukca_chem) THEN
            uph2so4inaer,                                                       &
            delso2_wet_h2o2,                                                    &
            delso2_wet_o3,                                                      &
+           delhpmtf_wet_aq,                                                    &
+           delhpmtf_het_aer,                                                   &
            delh2so4_chem,                                                      &
            so4_sa,                                                             &
            ! Diagnostics
@@ -2636,6 +2649,8 @@ IF (do_aerosol) THEN
   !!!! hence the subrange 1:model_levels is specified. This relates to a
   !!!! bug controlled by the temporary logical l_fix_ukca_cloud_frac and can be
   !!!! removed once the bug fix is no longer conditional on this logical
+  !!! Yao add delhpmtf_wet_aq, delhpmtf_het_aer to ukca_aero_ctl()
+  !!! Yao add L_stratosphere to ukca_aero_ctl()
   CALL ukca_aero_ctl(i_month, i_day_number, i_hour,                            &
        INT(r_minute - ukca_config%timestep/60.0),                              &
        REAL(ukca_config%chem_timestep),                                        &
@@ -2665,6 +2680,8 @@ IF (do_aerosol) THEN
        nbox_max,                                                               &
        delso2_wet_h2o2,                                                        &
        delso2_wet_o3,                                                          &
+       delhpmtf_wet_aq,                                                        &
+       delhpmtf_het_aer,                                                       &
        delh2so4_chem,                                                          &
        mode_diags,                                                             &
        cloud_frac(:,:,1:model_levels),                                         &
@@ -2675,7 +2692,8 @@ IF (do_aerosol) THEN
        uph2so4inaer,                                                           &
        wetox_in_aer,                                                           &
        all_ntp,                                                                &
-       nseg, nbox_s, ncol_s, lbase, stride_seg                                 &
+       nseg, nbox_s, ncol_s, lbase, stride_seg,                                &
+       L_stratosphere                                                          &
        )
 
 #if !defined(LFRIC)
@@ -3066,6 +3084,8 @@ IF (ALLOCATED(plumeria_height)) DEALLOCATE(plumeria_height)
 IF (ALLOCATED(t_theta_levels)) DEALLOCATE(t_theta_levels)
 IF (ALLOCATED(delSO2_wet_h2o2)) DEALLOCATE(delSO2_wet_h2o2)
 IF (ALLOCATED(delSO2_wet_o3)) DEALLOCATE(delSO2_wet_o3)
+IF (ALLOCATED(delhpmtf_wet_aq)) DEALLOCATE(delhpmtf_wet_aq)
+IF (ALLOCATED(delhpmtf_het_aer)) DEALLOCATE(delhpmtf_het_aer)
 IF (ALLOCATED(delh2so4_chem)) DEALLOCATE(delh2so4_chem)
 IF (ALLOCATED(delSO2_drydep)) DEALLOCATE(delSO2_drydep)
 IF (ALLOCATED(delSO2_wetdep)) DEALLOCATE(delSO2_wetdep)

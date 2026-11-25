@@ -34,7 +34,7 @@ IMPLICIT NONE
 CHARACTER(LEN=*), PARAMETER, PRIVATE :: ModuleName='UKCA_CHEMISTRY_CTL_MOD'
 
 CONTAINS
-
+!Yao add delhpmtf_wet_aq and delhpmtf_het_aer to the following subroutine
 SUBROUTINE ukca_chemistry_ctl(                                                 &
                 row_length, rows, model_levels, theta_field_size, tot_n_pnts,  &
                 ntracers,                                                      &
@@ -51,6 +51,8 @@ SUBROUTINE ukca_chemistry_ctl(                                                 &
                 uph2so4inaer,                                                  &
                 delso2_wet_h2o2,                                               &
                 delso2_wet_o3,                                                 &
+                delhpmtf_wet_aq,                                               &
+                delhpmtf_het_aer,                                              &
                 delh2so4_chem,                                                 &
                 so4_sa,                                                        &
                 atm_ch4_mol,                                                   &
@@ -65,8 +67,10 @@ SUBROUTINE ukca_chemistry_ctl(                                                 &
                 L_stratosphere, firstcall                                      &
                 )
 
+!Yao add ihpmtf_h and ihpmtf_aq to asad_mod
 USE asad_mod,             ONLY: advt, cdt_diag, ctype,                         &
-                                ihso3_h2o2, ihso3_o3, ih2so4_hv, iso2_oh,      &
+                                ihso3_h2o2, ihso3_o3, ihpmtf_h, ihpmtf_aq,     &
+                                ih2so4_hv, iso2_oh,                            &
                                 iso3_o3, jpctr, jpcspf, jpdd, jpdw, jpnr,      &
                                 jppj, jpro2, jpspec, nadvt, nlnaro2, nprkx,    &
                                 o1d_in_ss, o3p_in_ss, rk,                      &
@@ -80,10 +84,11 @@ USE asad_chem_flux_diags, ONLY: l_asad_use_chem_diags,                         &
                                 asad_psc_diagnostic,                           &
                                 asad_chemical_diagnostics
 USE asad_cdrive_mod,      ONLY: asad_cdrive
+!Yao add nn_hpmtf to ukca_scpecies
 USE ukca_cspecies,        ONLY: c_species, c_na_species, n_cf2cl2, n_cfcl3,    &
                                 n_ch4, n_co, n_h2, n_h2so4, n_mebr, n_n2o,     &
                                 nn_h2o2, nn_h2so4, nn_o1d, nn_o3, nn_o3p,      &
-                                nn_oh, nn_so2
+                                nn_oh, nn_so2, nn_hpmtf
 USE ukca_constants,       ONLY: c_h2o, c_hono2, c_o1d, c_o3p, c_co2
 USE ukca_config_constants_mod, ONLY: avogadro
 USE ukca_config_specification_mod, ONLY: ukca_config
@@ -126,6 +131,9 @@ REAL, INTENT(IN OUT) :: tracer(tot_n_pnts,ntracers) ! tracer MMR
 ! SO2 increments
 REAL, INTENT(IN OUT) :: delSO2_wet_H2O2(tot_n_pnts)
 REAL, INTENT(IN OUT) :: delSO2_wet_O3(tot_n_pnts)
+!++Yao new arrays to carry conversion of HPMTF molecules to aerosol phase
+REAL, INTENT(IN OUT) :: delhpmtf_wet_aq(tot_n_pnts)
+REAL, INTENT(IN OUT) :: delhpmtf_het_aer(tot_n_pnts)
 REAL, INTENT(IN OUT) :: delh2so4_chem(tot_n_pnts)
 
 ! Atmospheric Burden of CH4
@@ -176,6 +184,7 @@ INTEGER :: l             ! loop variable
 
 INTEGER :: kcs           ! start index of current model level
 INTEGER :: kce           ! end index of current model level
+INTEGER :: i_cdnc        !Yao Index for CDNC in all_ntp array
 
 INTEGER :: ierr                               ! Error code: asad diags routines
 INTEGER :: errcode                            ! Error code: ereport
@@ -200,7 +209,7 @@ REAL :: zq(theta_field_size)            ! 1-D water vapour vmr
 REAL :: co2_1d(theta_field_size)        ! 1-D CO2
 REAL :: zprt1d(theta_field_size,jppj)   ! 1-D photolysis rates for ASAD
 REAL :: zdryrt2(theta_field_size, jpdd) ! dry dep rate
-REAL :: rc_het(theta_field_size,2)      ! heterog rates for trop chem
+REAL :: rc_het(theta_field_size,3)      ! heterog rates for trop chem; Yao + HPMTF rate
 
 ! Full ntp array
 REAL :: ntp_data(tot_n_pnts,dim_ntp)
@@ -237,16 +246,20 @@ DO l = 1, dim_ntp
   END IF
 END DO
 
+! Yao add delhpmtf_wet_aq, delhpmtf_het_aer,ihpmtf_h, ihpmtf_aq, nn_hpmtf
+! and i_cdnc to the compiler below
 !$OMP PARALLEL DEFAULT(NONE)                                                   &
 !$OMP PRIVATE(ddmask, errcode, ierr, jna, jro2, js, jspf, jtr, k, kcs, kce, l, &
 !$OMP         rc_het, ystore, zdryrt2, zftr, zprt1d, zq, co2_1d)               &
-!$OMP SHARED(advt, atm_cf2cl2_mol, atm_cfcl3_mol, atm_ch4_mol,                 &
+!$OMP SHARED(advt, all_ntp, atm_cf2cl2_mol, atm_cfcl3_mol, atm_ch4_mol,                 &
 !$OMP        atm_co_mol, atm_h2_mol, atm_mebr_mol, atm_n2o_mol, avogadro,      &
 !$OMP        c_species, c_na_species, cloud_frac, cmessage,                    &
 !$OMP        delh2so4_chem, delSO2_wet_H2O2, delSO2_wet_O3,                    &
+!$OMP        delhpmtf_wet_aq, delhpmtf_het_aer,                                &
 !$OMP        dpd_dummy, dpw_dummy, fpsc1_dummy, fpsc2_dummy, H_plus,           &
 !$OMP        have_nat, prk_dummy, speci, specf, y_dummy, co2_interactive,      &
-!$OMP        ih2so4_hv, ihso3_h2o2, ihso3_o3, iso2_oh, iso3_o3,                &
+!$OMP        ih2so4_hv, ihso3_h2o2, ihso3_o3, ihpmtf_h, ihpmtf_aq,             &
+!$OMP        iso2_oh, iso3_o3,                                                 &
 !$OMP        ix, jpctr, jpdd, jpdw, jppj, jpspec, jpro2, jy,                   &
 !$OMP        jpcspf, spro2, nlnaro2, ctype, istore_h2so4,                      &
 !$OMP        l_asad_use_chem_diags, l_asad_use_drydep,                         &
@@ -257,12 +270,12 @@ END DO
 !$OMP        n_cf2cl2, n_cfcl3, n_ch4, n_co, n_h2,                             &
 !$OMP        n_mebr, n_n2o, nadvt, nlev_with_ddep,                             &
 !$OMP        nn_h2o2, nn_h2so4, nn_o1d, nn_o3, nn_o3p, nn_oh, nn_so2,          &
-!$OMP        ntp_data, o1d_in_ss, o3p_in_ss, photol_rates,                     &
+!$OMP        nn_hpmtf, ntp_data, o1d_in_ss, o3p_in_ss, photol_rates,           &
 !$OMP        pres, q, qcf, qcl, row_length, rows,                              &
 !$OMP        shno3_3d, so4_sa,                                                 &
 !$OMP        temp, theta_field_size, tracer,                                   &
 !$OMP        uph2so4inaer, volume,                                             &
-!$OMP        zdryrt, zwetrt)
+!$OMP        zdryrt, zwetrt, i_cdnc)
 
 IF (.NOT. ALLOCATED(ystore) .AND. uph2so4inaer == 1)                           &
                              ALLOCATE(ystore(theta_field_size))
@@ -397,7 +410,16 @@ DO k=1,model_levels
     l = name2ntpindex('het_ho2   ')
     rc_het(:,2) = ntp_data(kcs:kce,l)
   ELSE
-    rc_het(:,:) = 0.0
+    rc_het(:,1:2) = 0.0
+  END IF
+
+  !Yao add HPMTF
+  IF (ukca_config%l_ukca_st_hpmtf_a) THEN
+    ! HPMTF
+    l = name2ntpindex('het_hpmtf ')
+    rc_het(:,3) = ntp_data(kcs:kce,l)
+  ELSE
+    rc_het(:,3) = 0.0
   END IF
 
   za(:) = so4_sa(kcs:kce)
@@ -412,6 +434,8 @@ DO k=1,model_levels
     END IF
   END IF
 
+  !Yao extract CDNC for HPMTF hetero and supply it to asad_cdrive routine
+  i_cdnc = name2ntpindex('cdnc      ')
   CALL asad_cdrive(zftr,                                                       &
                    pres(kcs:kce),                                              &
                    temp(kcs:kce),                                              &
@@ -419,6 +443,7 @@ DO k=1,model_levels
                    co2_1d,                                                     &
                    cloud_frac(kcs:kce),                                        &
                    qcl(kcs:kce),                                               &
+                   RESHAPE(all_ntp(i_cdnc)%data_3d(:,:,k), (/theta_field_size/)),&
                    ix, jy, k,                                                  &
                    zdryrt2,                                                    &
                    zwetrt(kcs:kce,:),                                          &
@@ -453,6 +478,17 @@ DO k=1,model_levels
       delSO2_wet_O3(kcs:kce) = delSO2_wet_O3(kcs:kce) +                        &
         rk(:,iso3_o3)*y(:,nn_so2)*y(:,nn_o3)*cdt_diag
     END IF
+    !++Yao adding aqueous uptake of HPMTF in aqueous phase
+    IF (ihpmtf_aq > 0) THEN 
+      delhpmtf_wet_aq(kcs:kce) = delhpmtf_wet_aq(kcs:kce) +                    &
+      rk(:,ihpmtf_aq)*y(:,nn_hpmtf)*cdt_diag
+    END IF
+    !++Yao adding heterogeneous uptake of HPMTF to aerosol
+    IF (ihpmtf_h > 0) THEN
+      delhpmtf_het_aer(kcs:kce) =  delhpmtf_het_aer(kcs:kce) +                 &
+      rk(:,ihpmtf_h)*y(:,nn_hpmtf)*cdt_diag
+    END IF
+    !--Yao
     ! net H2SO4 production - note that this is affected by
     ! l_fix_ukca_h2so4_ystore above. Y value is concentration
     ! from chemistry prior to zftr being over-written below

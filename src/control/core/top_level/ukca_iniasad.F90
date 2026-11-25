@@ -39,8 +39,9 @@ CONTAINS
 SUBROUTINE ukca_iniasad(npoints)
 
 USE ukca_chem_defs_mod,   ONLY: chch_defs
+!Yao add ih_hpmtf
 USE asad_mod,             ONLY: ldepd, ldepw, ih_o3, ih_h2o2,                  &
-                                ih_hno3, ih_so2, asad_mod_init,                &
+                                ih_hno3, ih_so2, ih_hpmtf, asad_mod_init,      &
                                 jpctr, jpspec, jpro2, jpcspf, jpbk,            &
                                 jptk, jppj, jphk, jpnr, jpdd, jpdw
 USE parkind1,             ONLY: jprb, jpim
@@ -105,6 +106,7 @@ ih_o3 = 0
 ih_h2o2 = 0
 ih_hno3 = 0
 ih_so2 = 0
+ih_hpmtf = 0
 DO k=1,jpspec
   IF (ldepw(k)) iw = iw + 1
   IF (chch_defs(k)%speci == 'O3        ' .AND. ldepw(k)) ih_o3 = iw
@@ -112,6 +114,7 @@ DO k=1,jpspec
   IF ((chch_defs(k)%speci == 'HONO2     ' .OR.                                 &
          chch_defs(k)%speci == 'HNO3      ') .AND. ldepw(k)) ih_hno3 = iw
   IF (chch_defs(k)%speci == 'SO2       ' .AND. ldepw(k)) ih_so2 = iw
+  IF (chch_defs(k)%speci == 'HPMTF     ' .AND. ldepw(k)) ih_hpmtf = iw !++Yao
 END DO
 
 ! Check if module sizes are compatible with namelist values

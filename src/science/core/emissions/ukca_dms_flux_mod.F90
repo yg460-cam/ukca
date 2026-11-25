@@ -197,7 +197,7 @@ END SELECT
 DO j = 1, rows
   DO i = 1, row_length
     f_dms(i, j) = (k_dms(i, j) / 3.6e5)                                        &
-      * (dms_conc(i, j) * 32.0e-9)
+      * (dms_conc(i, j) * 32.0e-9) * 0.0
   END DO
 END DO
 

@@ -61,6 +61,8 @@ SUBROUTINE ukca_aero_ctl(i_month, i_day_number,                                &
                 nbox,                                                          &
                 delso2_wet_h2o2,                                               &
                 delso2_wet_o3,                                                 &
+                delhpmtf_wet_aq,                                               &
+                delhpmtf_het_aer,                                              &
                 delso2_dry_oh,                                                 &
                 mode_diags,                                                    &
                 cloud_frac,                                                    &
@@ -71,7 +73,8 @@ SUBROUTINE ukca_aero_ctl(i_month, i_day_number,                                &
                 dryox_in_aer,                                                  &
                 wetox_in_aer,                                                  &
                 all_ntp,                                                       &
-                nseg, nbox_s, ncol_s, lbase, stride_s                          &
+                nseg, nbox_s, ncol_s, lbase, stride_s,                         &
+                L_stratosphere                                                 &
                 )
 
 USE ukca_um_legacy_mod, ONLY: stashcode_glomap_sec,                            &
@@ -260,7 +263,7 @@ USE ukca_setup_indices, ONLY: ntraer, nbudaer, mh2o2f, mh2so4,                 &
                               nmasagedmpintr63, nmasagedmpintr74
 
 USE ukca_trop_hetchem_mod, ONLY: ukca_trop_hetchem,                            &
-                                 ihet_n2o5, ihet_ho2_ho2
+                                 ihet_n2o5, ihet_ho2_ho2, ihet_hpmtf
 
 USE ukca_fieldname_mod, ONLY: maxlen_fieldname
 USE ukca_environment_fields_mod, ONLY: lscat_zhang
@@ -328,6 +331,11 @@ REAL, INTENT(IN) :: land_fraction(row_length, rows)     ! land_fraction
 ! in-cloud oxidation rates (molecules/cc/DTC) from h2o2 & o3 (UKCA):
 REAL, INTENT(IN) :: delso2_wet_h2o2(row_length, rows, model_levels)
 REAL, INTENT(IN) :: delso2_wet_o3  (row_length, rows, model_levels)
+! Yao in-cloud uptake rates (molecules/cc/DTC) of HPMTF to cloud droplets (UKCA):
+REAL, INTENT(IN) :: delhpmtf_wet_aq  (row_length, rows, model_levels) 
+! Yao heterogeneous uptake rates (molecules/cc/DTC) of HPMTF to aerosol (UKCA)
+REAL, INTENT(IN) :: delhpmtf_het_aer  (row_length, rows, model_levels)
+
 ! in-air   oxidation rate  (molecules/cc/DTC) from oh        (UKCA):
 ! Note: When l_fix_ukca_h2so4_ystore=T this in (vmr/s).
 !       For ASAD-based chemical schemes (e.g. StratTrop)
@@ -369,6 +377,9 @@ INTEGER, INTENT(IN) :: lbase(nseg)    ! the box where the seg starts in 3d array
 INTEGER, INTENT(IN) :: ncol_s(nseg)   ! the number of columns in each segment
 INTEGER, INTENT(IN) :: nbox_s(nseg)   ! the size of each segment (grid-boxes)
 
+!Yao: Stratosphere flag (same as used in ukca_hetero_mod)
+LOGICAL, INTENT(IN) :: L_stratosphere(row_length, rows, model_levels)
+
 ! Local variables
 
 ! Caution - pointers to TYPE glomap_variables%
@@ -395,7 +406,7 @@ INTEGER :: tid_omp        ! thread id for parallel region
 
 REAL :: a3d_tmp(row_length, rows, model_levels) ! temporary 3D array re-used
 
-INTEGER, PARAMETER :: nhet = 2
+INTEGER, PARAMETER :: nhet = 3 !Yao +1 for HPMTF
 ! Number of heterogeneous reaction rates
 
 INTEGER :: nmts
@@ -500,7 +511,8 @@ REAL :: mdtmin(nmodes, nseg)
 INTEGER :: field_size              ! size of 2D field
 INTEGER :: field_size3d            ! size of 3D field
 
-INTEGER :: i, j, k, l, n, jl, jl2, imode, icp
+! Yao add ibox for sarea calculation
+INTEGER :: i, j, k, l, n, jl, jl2, imode, icp, ibox 
 ! No of tracers required
 INTEGER :: n_reqd_tracers
 INTEGER :: itra, iaer
@@ -604,6 +616,10 @@ REAL :: seg_csnowg(nbox)
 REAL :: seg_delso2(nbox)
 ! S(IV) --> S(VI) by O3   (molecules per cc) [input if WETOX_IN_AER=0]
 REAL :: seg_delso2_2(nbox)
+! Yao Aqueous phase uptake of HPMTF (molecules per cm3)
+REAL :: seg_delhpmtf_wet_aq(nbox)
+! Yao Heterogeneous uptake of HPMTF (molecules per cm3)
+REAL :: seg_delhpmtf_het_aer(nbox)
 ! Rain rate for dyn. precip. in box (kgm^-2s^-1)
 REAL :: seg_draing(nbox)
 ! Geometric mean dry diameter of particles in each mode (m)
@@ -628,6 +644,8 @@ REAL :: seg_fconv_conv(nbox)
 REAL :: seg_height(nbox)
 ! Diagnostic to hold heterogeneous rates for tropospheric chemistry
 REAL :: seg_het_rates(nbox * nhet)
+!Yao: Flag to indicate stratospheric points
+LOGICAL :: seg_stratflag(nbox)
 ! Height of boundary-layer in gridbox vertical-column
 REAL :: seg_htpblg(nbox)
 ! Fraction of horizontal gridbox area covered by land
@@ -706,6 +724,8 @@ REAL :: seg_vconc(nbox * nmodes)
 REAL :: seg_vfac(nbox)
 ! Geometric mean wet diameter of particles in each mode (m)
 REAL :: seg_wetdp(nbox * nmodes)
+! Yao fix trop_hetchem bug, the wet radius is used in the trop_hetchem module
+REAL :: seg_wetrp(nbox * nmodes)
 ! Geometric mean wet volume of particles in each mode (m^3)
 REAL :: seg_wvol(nbox * nmodes)
 ! Background conc. of H2O2 (molecules per cc)
@@ -1114,6 +1134,17 @@ IF (verbose > 1) THEN
     WRITE(umMessage, '(A18,3E12.3)') 'delso2_wet_o3  : ',                      &
                MINVAL(delso2_wet_o3(:, :, l)),                                 &
                SUM(delso2_wet_o3(:, :, l))/REAL(SIZE(delso2_wet_o3(:, :, l)))
+    !++Yao add HPMTF diagnostics
+    CALL umPrint(umMessage, src='ukca_aero_ctl')
+    WRITE(umMessage, '(A18,3E12.3)') 'delhpmtf_wet_aq  : ',                      &
+               MINVAL(delhpmtf_wet_aq(:, :, l)),                                 &
+               MAXVAL(delhpmtf_wet_aq(:, :, l)),                                 &
+               SUM(delhpmtf_wet_aq(:, :, l))/REAL(SIZE(delhpmtf_wet_aq(:, :, l)))
+    CALL umPrint(umMessage, src='ukca_aero_ctl')
+    WRITE(umMessage, '(A18,3E12.3)') 'delhpmtf_het_aer  : ',                      &
+               MINVAL(delhpmtf_het_aer(:, :, l)),                                 &
+               MAXVAL(delhpmtf_het_aer(:, :, l)),                                 &
+               SUM(delhpmtf_het_aer(:, :, l))/REAL(SIZE(delhpmtf_het_aer(:, :, l)))
   END DO
   IF (model_levels > 7) THEN
     l = 8
@@ -1126,6 +1157,17 @@ IF (verbose > 1) THEN
                MINVAL(delso2_wet_o3(:, :, l)),                                 &
                MAXVAL(delso2_wet_o3(:, :, l)),                                 &
                SUM(delso2_wet_o3(:, :, l))/REAL(SIZE(delso2_wet_o3(:, :, l)))
+    CALL umPrint(umMessage, src='ukca_aero_ctl')
+    !++Yao add HPMTF diagnostics
+    WRITE(umMessage, '(A18,I4,3E12.3)') 'delhpmtf_wet_aq  : ',l,                 &
+               MINVAL(delhpmtf_wet_aq(:, :, l)),                                 &
+               MAXVAL(delhpmtf_wet_aq(:, :, l)),                                 &
+               SUM(delhpmtf_wet_aq(:, :, l))/REAL(SIZE(delhpmtf_wet_aq(:, :, l)))
+    CALL umPrint(umMessage, src='ukca_aero_ctl')
+    WRITE(umMessage, '(A18,I4,3E12.3)') 'delhpmtf_het_aer  : ',l,                 &
+               MINVAL(delhpmtf_het_aer(:, :, l)),                                 &
+               MAXVAL(delhpmtf_het_aer(:, :, l)),                                 &
+               SUM(delhpmtf_het_aer(:, :, l))/REAL(SIZE(delhpmtf_het_aer(:, :, l)))
     CALL umPrint(umMessage, src='ukca_aero_ctl')
     WRITE(umMessage, '(A18,I4,3E12.3)') 'delso2_dry_oh  : ',l,                 &
                         MINVAL(delso2_dry_oh(:, :, l)),                        &
@@ -1271,6 +1313,8 @@ IF ( ( glomap_config%i_ukca_activation_scheme == i_ukca_activation_arg )       &
   drydiam(:, :, :, :) = 0.0
 END IF
 
+! Yao add 4 HPMTF variables below, and declare ibox for sarea calculation
+! Yao declares L_stratosphere as SHARED
 !
 ! OpenMP parallel region starts here (loop later around IK segments)
 !
@@ -1279,6 +1323,7 @@ END IF
 !$OMP all_tracers, cloud_frac, cloud_liq_frac, cloud_liq_wat,                  &
 !$OMP n_chemistry_tracers, component, crain, csnow,                            &
 !$OMP ddepaer_on, delso2_dry_oh, delso2_wet_h2o2, delso2_wet_o3,               &
+!$OMP delhpmtf_wet_aq, delhpmtf_het_aer,                                       &
 !$OMP drain, drydiam, dryox_in_aer, dsnow, dtc, dtm, dtz,                      &
 !$OMP firstcall, glomap_config, glomap_variables,                              &
 !$OMP iactmethod, ibln, iextra_checks, imscav_on, inucscav,                    &
@@ -1366,15 +1411,17 @@ END IF
 !$OMP rainout_on, rgas, rh3d, rh3d_clr, root2, row_length, rows,               &
 !$OMP sea_ice_frac, scale_delso2, sigmag, stride_s, temp, u_s,                 &
 !$OMP ukca_config, ukcaD1codes, verbose, verbose_local,                        &
-!$OMP wetdp_diag, wetox_in_aer, z0m, z_half_alllevs, zbl)                      &
+!$OMP wetdp_diag, wetox_in_aer, z0m, z_half_alllevs, zbl,                      &
+!$OMP L_stratosphere)                                                          &
 !$OMP     PRIVATE(cmessage, dp0, errcode,                                      &
 !$OMP             ifirst, i, i_end, i_end_cp, i_start, i_start_cp,             &
-!$OMP             ic, icp, ik, itra, iaer, imode, j, jl, jl2, jv, k,           &
+!$OMP             ic, icp, ik, itra, iaer, imode, ibox, j, jl, jl2, jv, k,     &
 !$OMP             l, lb, logic, logic1, logic2, n, ncs, nbs, nbs_index,        &
 !$OMP             seg_aird, seg_airdm3, seg_autoconv1d, seg_bud_aer_mas,       &
 !$OMP             seg_ccn_1, seg_ccn_2, seg_ccn_3, seg_ccn_4, seg_ccn_5,       &
 !$OMP             seg_cdn,seg_clf, seg_clwc, seg_cn_3nm, seg_craing,           &
 !$OMP             seg_craing_up,seg_csnowg, seg_delso2, seg_delso2_2,          &
+!$OMP             seg_delhpmtf_wet_aq, seg_delhpmtf_het_aer,                   &
 !$OMP             seg_draing,seg_drydp, seg_dsnowg, seg_dvisc, seg_dvol,       &
 !$OMP             seg_erf_arg,seg_erfterm, seg_fac, seg_fconv_conv,            &
 !$OMP             seg_height,seg_het_rates, seg_htpblg, seg_iarr, seg_ilscat,  &
@@ -1384,10 +1431,10 @@ END IF
 !$OMP             seg_nbadmdt, seg_nd, seg_plower, seg_pmid, seg_pupper,       &
 !$OMP             seg_pvol, seg_pvol_wat, seg_rh, seg_rh_clr, seg_rhoa,        &
 !$OMP             seg_rhopar, seg_s, seg_s0, seg_s0_dot_condensable,           &
-!$OMP             seg_sarea, seg_seaice, seg_sm, seg_surtp, seg_t,             &
-!$OMP             seg_tr_rs, seg_tsqrt, seg_ustr, seg_v1d_tmp, seg_vba,        &
-!$OMP             seg_vconc, seg_vfac, seg_wetdp, seg_wvol, seg_zh2o2,         &
-!$OMP             seg_zho2, seg_znotg, seg_zo3,                                &
+!$OMP             seg_sarea, seg_seaice, seg_sm, seg_stratflag, seg_surtp,     &
+!$OMP             seg_t, seg_tr_rs, seg_tsqrt, seg_ustr, seg_v1d_tmp, seg_vba, &
+!$OMP             seg_vconc, seg_vfac, seg_wetdp, seg_wetrp, seg_wvol,         &
+!$OMP             seg_zh2o2, seg_zho2, seg_znotg, seg_zo3,                     &
 !$OMP             y)
 
 ! dealing with non-uniform segments
@@ -1494,6 +1541,14 @@ DO ik = 1, nseg
     seg_delso2_2(jl) = seg_delso2_2(jl) * scale_delso2
   END DO
 
+  !++Yao also extract segments for HPMTF
+  IF (ukca_config%l_ukca_st_hpmtf_a) THEN
+    CALL extract_seg(lb, ncs, nbs, stride_s, model_levels,                     &
+                     delhpmtf_wet_aq(1, 1, 1), seg_delhpmtf_wet_aq(1))
+    CALL extract_seg(lb, ncs, nbs, stride_s, model_levels,                     &
+                     delhpmtf_het_aer(1, 1, 1), seg_delhpmtf_het_aer(1))
+  END IF
+
   !
   ! Set these to zero as will not be used in UKCA_AERO_STEP
   ! Currently do wet ox separately in UM
@@ -1535,6 +1590,8 @@ DO ik = 1, nseg
 
   CALL extract_seg(lb, ncs, nbs, stride_s, model_levels,                       &
                    z_half_alllevs(1, 1, 1), seg_height(1))
+  CALL extract_seg_logical(lb, ncs, nbs, stride_s, model_levels,               &
+                           L_stratosphere(1, 1, 1), seg_stratflag(1))
 
   ! GM added code here to only set cloud fraction > 0 if in low cloud
   !    here low cloud is defined as being cloud with p>=680hPa
@@ -2015,6 +2072,49 @@ DO ik = 1, nseg
     END DO
   END DO
 
+  !++Yao calculate sarea before call to ukca_aero_step
+  !      This is needed at first for the uptake of HPMTF heterogeneous
+  !      to aerosol. It will be recalculated again after aerosol growth
+  !      is calculated, 
+  seg_sarea(:) = 0.0
+  IF (verbose >1) THEN
+    WRITE(umMessage,*) ' Yao: Surface area calculations pre-ukca_aero_step:'
+    CALL umPrint(umMessage,src='ukca_aero_ctl')
+  END IF
+
+  DO imode=1,nmodes
+    IF (mode(imode)) THEN
+      !The y(imode) accounts for the width of each bin in the size distribution
+      y(imode)=EXP(2.0*(log_sigmag(imode)**2))
+
+      ! Calculate start/end indices for this mode in 1D array
+      i_start = (imode-1)*nbox + 1
+      i_end = imode*nbox  ! This is the absolute end index
+
+      ! calculate surface area in units of cm^2 / cm^3.
+      ! Converts aerosol number concentration (seg_nd, cm^-3)) to surface area concentration
+      ! seg_wetdp is wet diameter in m, to account for hygroscopic growth
+      ! log_sigmag(imode) represents geometric standard deviation (σg) for the aerosol mode
+      ! So multiply by 1.0e+4 to convert from m^2 / cm^3 to cm^2 / cm^3
+      
+      ! calculate surface area for EACH GRIDBOX in this mode
+      DO ibox=1,nbox  ! nbox = number of gridboxes per mode
+        seg_sarea(i_start + ibox - 1) = pi*1.0e+4*seg_nd(i_start + ibox - 1) * &
+                                  (seg_wetdp(i_start + ibox - 1)**2)*y(imode)
+      END DO
+
+      IF (verbose >1) THEN
+        ! i_end IS used here for array section operations
+        WRITE(umMessage,'(A18,I3,3E12.3)') ' seg_sarea; imode, MAX  MIN  AVG : ', imode, &
+              MAXVAL(seg_sarea(i_start:i_end)), &
+              MINVAL(seg_sarea(i_start:i_end)), &
+              SUM(seg_sarea(i_start:i_end))/REAL(nbox)
+        CALL umPrint(umMessage,src='ukca_aero_ctl')
+      END IF
+    END IF     ! mode(imode)
+  END DO       ! imode=1,nmodes
+  !--Yao end of surface area calculations
+
   ! .. below is call to UKCA_AERO_STEP as at ukca_mode_v1_gm1.f90
 
   IF (firstcall .AND. verbose > 0) THEN
@@ -2087,7 +2187,8 @@ DO ik = 1, nseg
     CALL umPrint(umMessage, src='ukca_aero_ctl')
   END IF
   !
-  CALL ukca_aero_step(nbs, nchemg, nadvg, nbudaer,                             &
+  !++Yao add 2 hpmtf uptake variables to ukca_aero_step
+  CALL ukca_aero_step(nbs, nchemg, nadvg, nbudaer, seg_sarea,                  &
                       seg_nd, seg_mdt, seg_md, seg_mdwat, seg_s0, seg_drydp,   &
                       seg_wetdp, seg_rhopar, seg_dvol, seg_wvol, seg_sm,       &
                       seg_aird, seg_airdm3, seg_rhoa, seg_mfpa, seg_dvisc,     &
@@ -2100,6 +2201,7 @@ DO ik = 1, nseg
                       rainout_on, iextra_checks, imscav_on, wetox_on,          &
                       ddepaer_on, sedi_on, iso2wetoxbyo3, dryox_in_aer,        &
                       wetox_in_aer, seg_delso2, seg_delso2_2,                  &
+                      seg_delhpmtf_wet_aq, seg_delhpmtf_het_aer,               &
                       cond_on, nucl_on, coag_on, bln_on, icoag, imerge,        &
                       fine_no3_prod_on, coarse_no3_prod_on, hno3_uptake_coeff, &
                       ifuchs, idcmfp, icondiam, ibln, i_nuc_method,            &
@@ -2296,6 +2398,10 @@ DO ik = 1, nseg
         ! So multiply by 1.0e+4 to convert from m^2 / cm^3 to cm^2 / cm^3
         seg_sarea(jl2) = pi * 1.0e+4 * seg_nd(jl2) * (seg_wetdp(jl2)**2) *     &
                          y(imode)
+        ! Yao calculate the wet radius for the trop_hetchem module
+        ! multiply by 100.0 to convert wet radius from m to cm
+        seg_wetrp(jl2) = seg_wetdp(jl2) * 0.5 * 100.0
+
       END DO
     END IF     ! mode(imode)
   END DO       ! imode = 1, nmodes
@@ -2435,18 +2541,29 @@ DO ik = 1, nseg
   END IF ! if VERBOSE > 1
 
   ! Calculate heterogeneous rate coeffs for tropospheric chemistry
-  IF (ukca_config%l_ukca_trophet) THEN
+  ! Yao change the input from wetdp to wetrp as the trop_hetchem needs wet radius
+  IF (ukca_config%l_ukca_trophet .OR. ukca_config%l_ukca_st_hpmtf_a) THEN
     CALL ukca_trop_hetchem(nbs,nhet, seg_t,seg_rh, seg_aird,                   &
-                           seg_pvol, seg_wetdp, seg_sarea, seg_het_rates)
-    ! Now copy the het_rates into the all_ntp array
-    CALL select_array_segment(nbs, 1,  ihet_n2o5, i_start, i_end)
-    i = name2ntpindex('het_n2o5  ')
-    CALL insert_seg(lb, ncs, nbs, stride_s, model_levels,                      &
-                    seg_het_rates(i_start:i_end), all_ntp(i)%data_3d(1, 1, 1))
-    CALL select_array_segment(nbs, 1,  ihet_ho2_ho2, i_start, i_end)
-    i = name2ntpindex('het_ho2   ')
-    CALL insert_seg(lb, ncs, nbs, stride_s, model_levels,                      &
-                    seg_het_rates(i_start:i_end), all_ntp(i)%data_3d(1, 1, 1))
+                           seg_pvol, seg_wetrp, seg_sarea, seg_stratflag,      &
+                           seg_het_rates)
+    IF (ukca_config%l_ukca_trophet) THEN
+      ! Now copy the het_rates into the all_ntp array
+      CALL select_array_segment(nbs, 1,  ihet_n2o5, i_start, i_end)
+      i = name2ntpindex('het_n2o5  ')
+      CALL insert_seg(lb, ncs, nbs, stride_s, model_levels,                    &
+                      seg_het_rates(i_start:i_end), all_ntp(i)%data_3d(1, 1, 1))
+      CALL select_array_segment(nbs, 1,  ihet_ho2_ho2, i_start, i_end)
+      i = name2ntpindex('het_ho2   ')
+      CALL insert_seg(lb, ncs, nbs, stride_s, model_levels,                    &
+                      seg_het_rates(i_start:i_end), all_ntp(i)%data_3d(1, 1, 1))
+    END IF
+    !++Yao add segment for HPMTF het chem
+    IF (ukca_config%l_ukca_st_hpmtf_a) THEN
+      CALL select_array_segment(nbs, 1,  ihet_hpmtf, i_start, i_end)
+      i = name2ntpindex('het_hpmtf ')
+      CALL insert_seg(lb, ncs, nbs, stride_s, model_levels,                    &
+                      seg_het_rates(i_start:i_end), all_ntp(i)%data_3d(1, 1, 1))
+    END IF
   END IF
 
   ! Copy MODE diagnostics from BUD_AER_MAS to BUD_AER_MAS1D
@@ -5107,6 +5224,41 @@ DO ic = 1, ncol           ! loop over columns on the segment
 END DO
 IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName, zhook_out, zhook_handle)
 END SUBROUTINE extract_seg
+!
+SUBROUTINE extract_seg_logical(lbase, ncol, nb, stride, nl, a, b)
+! Yao: This puts the elements of a 3D logical array and packs it into a segment (of columns)
+IMPLICIT NONE
+INTEGER,INTENT(IN) :: lbase   ! Address of base of first column in segment
+INTEGER,INTENT(IN) :: ncol    ! Number of columns in this segment
+INTEGER,INTENT(IN) :: nb      ! The number of boxes in this segment
+INTEGER,INTENT(IN) :: stride  ! The number of columns on the MPI task
+INTEGER,INTENT(IN) :: nl      ! The number of model levels
+LOGICAL,INTENT(IN) :: a(stride*nl)    ! the 3D data from which a column is taken
+LOGICAL,INTENT(IN OUT) :: b(nb)       ! segment made up from columns
+
+! local loop iterators
+INTEGER :: ic, l, ia, ib
+
+INTEGER(KIND=jpim), PARAMETER :: zhook_in  = 0
+INTEGER(KIND=jpim), PARAMETER :: zhook_out = 1
+REAL(KIND=jprb)               :: zhook_handle
+
+CHARACTER(LEN=*), PARAMETER :: RoutineName = 'EXTRACT_SEG_LOGICAL'
+IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName, zhook_in, zhook_handle)
+ia = lbase                ! the address of base of 1st column on segment
+ib = 1
+
+DO ic = 1, ncol           ! loop over columns on the segment
+  DO l = 1, nl            ! climb a column
+    b(ib) = a(ia)         ! copy the data into the shorter vector
+    ib = ib + 1           ! next location in segment
+    ia = ia + stride      ! next location in unrolled 3D array
+  END DO
+  ia = lbase + ic         ! start of base of next column
+END DO
+IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName, zhook_out, zhook_handle)
+END SUBROUTINE extract_seg_logical
+!Yao:finish extracting seg_stratflag
 !
 SUBROUTINE insert_seg(lbase, ncol, nb, stride, nl, b, a)
 ! This subroutine puts the elements of the segment vector back into the 3D array

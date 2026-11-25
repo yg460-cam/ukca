@@ -1115,13 +1115,12 @@ IF (ukca_config%l_seawater_dms) THEN
   emissions(idms_seaflux)%tracer_name = 'DMS       '
   emissions(idms_seaflux)%l_online  = .TRUE.
 
-  !  Units should be consistent with DMS emiss from DMS_FLUX_4A,
-  !  given in 'kg(S) m-2 s-1'. Similarly as seen above for 'NO_lightng',
-  !  we do not indicate 'S' in the units but use the substring
-  !  'expressed as sulfur' in the long_name.
+  !  ukca_dms_flux returns f_dms in kg(S) m-2 s-1, but ukca_emiss_ctl_mod,
+  !  subsequently converts to kg(DMS) m-2 s-1 by multiplying by (m_dms/m_s).
+  !  The reported units are therefore kg(DMS) m-2 s-1.
   emissions(idms_seaflux)%units      = 'kg m-2 s-1'
   emissions(idms_seaflux)%lng_name   = 'tendency of atmosphere mass ' //       &
-     'content of dimethyl sulfide expressed as sulfur due to emission from sea'
+     'content of dimethyl sulfide due to emission from sea'
 
   emissions(idms_seaflux)%hourly_fact = 'none'      ! No need to apply
   emissions(idms_seaflux)%daily_fact  = 'none'      ! time profiles

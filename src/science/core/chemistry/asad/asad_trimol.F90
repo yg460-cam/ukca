@@ -70,6 +70,11 @@ INTEGER       :: in2o5             ! Reaction index for N2O5+M
 INTEGER       :: ino2no3           ! Reaction index for NO2+NO3+M
 INTEGER       :: idmsoho2_a        ! Reaction index for DMS+OH+O2
 INTEGER       :: idmsoho2_b        ! Reaction index for DMS+OH+O2
+INTEGER       :: idmsdmso          ! Yao Reaction index for DMS+OH addition pathway to DMSO
+INTEGER       :: imeso2            ! Yao Reaction index for MeSO2 -> MeOO + SO2
+INTEGER       :: imeso2o2          ! Yao Reaction index for MeSO2O2 -> MeSO2
+INTEGER       :: imesoo            ! Yao Reaction index for MeSOO -> MeS
+INTEGER       :: ihpmtmp           ! MTMP test: Reaction index for HPMTMP -> HPMTF + OH
 
 INTEGER       :: j                 ! Loop variable
 INTEGER       :: jl                ! Loop variable
@@ -112,6 +117,13 @@ in2o5   = 0
 ino2no3 = 0
 idmsoho2_a = 0
 idmsoho2_b = 0
+! Yao add 4 new reactions for new marine S 
+! MTMP test: add 1 more reaction for MTMP isomerisation
+idmsdmso = 0
+imeso2 = 0
+imeso2o2 = 0
+imesoo = 0
+ihpmtmp = 0
 
 nf2 = 0.0
 zfc = 0.0
@@ -174,6 +186,27 @@ DO j = 1, jptk
       .AND. spt(j,3) == 'SO2       ' .AND.                                     &
       spt(j,4) == 'MeOO      ')  idmsoho2_b = jr
 
+  ! Yao add 5 new reactions for new marine S 
+  ! MTMP: add 1 more reaction for MTMP isomerisation
+  idmsdmso = 0
+  IF (spt(j,1) == 'DMS       ' .AND. spt(j,2) == 'OH        '                  &
+      .AND. spt(j,3) == 'DMSO      ' .AND.                                     &
+      spt(j,4) == 'HO2       ')  idmsdmso = jr
+
+  imeso2 = 0
+  IF (spt(j,1) == 'MeSO2     ' .AND. spt(j,3) == 'MeOO      '                  &
+      .AND. spt(j,4) == 'SO2       ')  imeso2 = jr
+
+  imeso2o2 = 0
+  IF (spt(j,1) == 'MeSO2O2   ' .AND. spt(j,3) == 'MeSO2     ')  imeso2o2 = jr
+
+  imesoo = 0
+  IF (spt(j,1) == 'MeSOO     ' .AND. spt(j,3) == 'MeS       ')  imesoo = jr
+
+  ihpmtmp = 0
+  IF (spt(j,1) == 'HPMTMP    ' .AND. spt(j,3) == 'HPMTF     '                  &
+      .AND. spt(j,4) == 'OH        ')  ihpmtmp = jr
+
 
   CALL powr_v(n_points,t300,at(j,3),t_power3)
   CALL powr_v(n_points,t300,at(j,6),t_power6)
@@ -192,14 +225,45 @@ DO j = 1, jptk
     ELSE
 
       ! Special case for DMS+OH+O2 -> DMSO + HO2 / SO2 + MeOO
-      ! k = (9.5e-39 * [O2] * exp(5270/T))/(1+7.5e-29[O2]exp(5610/T))
-      ! IUPAC 1997+
-      ! http://iupac.pole-ether.fr/htdocs/datasheets/pdf/SOx22_HO_CH3SCH3.pdf
-      IF (idmsoho2_a /= 0 .OR. idmsoho2_b /= 0) THEN
-        ! Multiply by 0.21 to give in terms of [O2] instead of [M]
+      ! Two reactions share stoichiometry DMS+OH->DMSO+HO2: T042 (IUPAC) and T052 (Yao).
+      ! Distinguish by at(j,5): T042 has k2=7.5e-29, T052 has k2=2.2e-6.
+      IF (idmsdmso /= 0 .AND. at(j,5) > 1.0e-15) THEN
+        ! Yao T052: DMS + OH -> DMSO + HO2 (addition pathway)
+        ! k = 8.2e-39*{O2}*EXP(5376/T)/(1+1.05e-5*{O2/M}*EXP(3644/T)); denominator has no [M]
+        ! zo = at(j,2)*exp(5376/T)*[M], zi = at(j,5)*exp(3644/T) = 2.2e-6*exp(3644/T)
+        zo = zo * 0.2095
+        zi = zi * 1.0
+        rk(jl,jr) = zo/(1 + zi)
+      ELSE IF (idmsoho2_a /= 0 .OR. idmsoho2_b /= 0) THEN
+        ! IUPAC T042/T051: k = (9.5e-39*[O2]*exp(5270/T))/(1+7.5e-29[O2]exp(5610/T))
+        ! http://iupac.pole-ether.fr/htdocs/datasheets/pdf/SOx22_HO_CH3SCH3.pdf
         zo = zo * 0.2095
         zi = zi * 0.2095 * tnd(jl)
         rk(jl,jr) = zo/(1 + zi)
+      ELSE IF (imeso2 /= 0) THEN
+        ! Yao special case for MeSO2 -> MeOO + SO2
+        ! k = (1.7 × 10^15) × exp(-8400/T)× exp(1.8*(10^6)/T^3)
+        zo = at(j,2) * inv_t_power4_out(jl)
+        zi = EXP(-at(j,7)/(t(jl)**3))
+        rk(jl,jr) = zo*zi
+      ELSE IF (imeso2o2 /= 0) THEN
+        ! Yao special case for MeSO2O2 -> MeSO2
+        ! k = 1.03 × 10^-16 × EXP(1580/T)/(1.35 × 10^-4 × EXP(-8.86×10^-2×T))
+        zo = at(j,2) * inv_t_power4_out(jl)
+        zi = at(j,5) * EXP(-at(j,7) * t(jl))
+        rk(jl,jr) = zo/zi
+      ELSE IF (imesoo /= 0) THEN
+        ! Yao special case for MeSOO -> MeS
+        ! k = 1.20 × 10^-16 × EXP(1580/T)/(1.4 × 10^-26 × EXP(4850/T))
+        zo = at(j,2) * inv_t_power4_out(jl)
+        zi = at(j,5) * inv_t_power7_out(jl)
+        rk(jl,jr) = zo/zi
+      ELSE IF (ihpmtmp /= 0) THEN
+        ! MTMP test: special case for HPMTMP -> HPMTF + OH
+        ! k = 6.1 × 10^11 × EXP(-9500/T) × EXP(1.1*(10^8)/T^3)
+        zo = at(j,2) * inv_t_power4_out(jl)
+        zi = EXP(-at(j,7)/(t(jl)**3))
+        rk(jl,jr) = zo*zi
       ELSE
         nf2 = nf(j)
         IF ( at(j,1) <= 1.0 ) THEN

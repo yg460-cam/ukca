@@ -996,6 +996,17 @@ IF (ukca_config%i_ukca_chem /= i_ukca_chem_off .AND.                           &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
+!++Yao make sure new DMS+MeSH chemistry is only used with StratTrop
+IF (ukca_config%l_ukca_st_dms_mesh .OR. ukca_config%l_ukca_st_hpmtf_a) THEN
+  IF (ukca_config%i_ukca_chem /= i_ukca_chem_strattrop) THEN
+    WRITE(cmessage,'(A)')                                                      &
+       ' l_ukca_st_dms_mesh and l_ukca_st_hpmtf_a can only be TRUE with ST'
+    errcode = 60
+    CALL ereport(routinename,errcode,cmessage)
+  END IF
+END IF
+!--Yao
+
 IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName,zhook_out,zhook_handle)
 RETURN
 END SUBROUTINE check_settings

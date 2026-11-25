@@ -33,7 +33,7 @@ CHARACTER(LEN=*), PARAMETER, PRIVATE :: ModuleName = 'UKCA_AERO_STEP_MOD'
 CONTAINS
 
 SUBROUTINE ukca_aero_step(nbox,nchemg,nadvg,nbudaer,                           &
- nd,mdt,md,mdwat,s0g,drydp,wetdp,rhopar,dvol,wvol,sm,                          &
+ sarea,nd,mdt,md,mdwat,s0g,drydp,wetdp,rhopar,dvol,wvol,sm,                    &
  aird,airdm3,rhoa,mfpa,dvisc,t,tsqrt,rh,RH_clr,                                &
  s,pmid,pupper,plower,                                                         &
  zo3,zho2,zh2o2,ustr,znot,surtp,                                               &
@@ -44,6 +44,7 @@ SUBROUTINE ukca_aero_step(nbox,nchemg,nadvg,nbudaer,                           &
  rainout_on,iextra_checks,                                                     &
  imscav_on,wetox_on,ddepaer_on,sedi_on,iso2wetoxbyo3,                          &
  dryox_in_aer,wetox_in_aer,delso2,delso2_2,                                    &
+ delhpmtf_wet_aq,delhpmtf_het_aer,                                             &
  cond_on,nucl_on,coag_on,bln_on,icoag,                                         &
  imerge,fine_no3_prod_on,coarse_no3_prod_on,hno3_uptake_coeff,                 &
  ifuchs,idcmfp,icondiam,ibln,i_nuc_method,                                     &
@@ -52,6 +53,7 @@ SUBROUTINE ukca_aero_step(nbox,nchemg,nadvg,nbudaer,                           &
  interoff,s0g_dot_condensable,lwc,clwc,pvol,pvol_wat,                          &
  jlabove,ilscat,n_merge_1d,height,htpblg)
 
+! Yao add 2 HPMTF variables above, explained below
 !-----------------------------------------------------------------------
 !  Inputs
 !  ------
@@ -59,6 +61,7 @@ SUBROUTINE ukca_aero_step(nbox,nchemg,nadvg,nbudaer,                           &
 !  nchemg      : Number of gas phase chemistry tracers
 !  nadvg       : Number of gas phase advected tracers
 !  nbudaer     : Number of aerosol budget fields
+!  SAREA       : Yao + Aerosol surface area density for each mode (cm^-2 cm^-3)
 !  ND          : Aerosol ptcl number density for mode (cm^-3)
 !  MDT         : Avg tot mass of aerosol ptcl in mode (particle^-1)
 !  MD          : Avg cpt mass of aerosol ptcl in mode (particle^-1)
@@ -162,6 +165,10 @@ SUBROUTINE ukca_aero_step(nbox,nchemg,nadvg,nbudaer,                           &
 !                [input from gas phase chem. scheme if WETOX_IN_AER=0]
 !  DELSO2_2    : S(IV) --> S(VI) by O3u  (molecules per cc)
 !                [input from gas phase chem. scheme if WETOX_IN_AER=0]
+!  delhpmtf_wet_aq : Aqueous phase uptake of HPMTF (molecules per cc) 
+!                [Yao:input from gas phase chem. scheme if WETOX_IN_AER=0]
+!  DELHPMTF_HET_AER : Heterogeneous uptake of HPMTF to aerosol (molecules per cc)
+
 !  HEIGHT      : Mid-level height of gridbox
 !  HTPBLG      : Height of boundary-layer in gridbox vertical-column
 !
@@ -194,6 +201,9 @@ SUBROUTINE ukca_aero_step(nbox,nchemg,nadvg,nbudaer,                           &
 !  DELH2O2     : Change in hygrogen peroxide conc due to process (/cm3)
 !  FRAC_AQ_ACC : Fraction of wet oxidised SO2 -> soluble accum. mode
 !  FRAC_AQ_COR : Fraction of wet oxidised SO2 -> soluble coarse mode
+!  FRAC_HET_AIT : Fraction of dry heterogenous HPMTF -> soluble aitkin mode, Yao
+!  FRAC_HET_ACC : Fraction of dry heterogeneous HPMTF -> soluble accum. mode
+!  FRAC_HET_COR : Fraction of dry heterogeneous HPMTF -> soluble coarse mode
 !  TOTWETOX    : Total wet oxidation rate of SO2 (molecules/cm3)
 !  DELGC_COND: Change in vapour conc due to cond (molecules cpt/cm3)
 !  DELGC_NUCL: Change in vapour conc due to nucl (molecules cpt/cm3)
@@ -314,6 +324,10 @@ USE ukca_mode_setup,                         ONLY:                             &
     nmodes_ins,                                                                &
     cp_su
 
+!Yao option for HPMTF cloud/aerosol uptake
+USE ukca_option_mod,                         ONLY:                             &
+    l_ukca_st_hpmtf_a
+
 USE ukca_rainout_mod,                        ONLY:                             &
     ukca_rainout
 
@@ -403,6 +417,7 @@ LOGICAL, INTENT(IN) :: l_dust_mp_slinn_impc_scav
 REAL, INTENT(IN OUT) :: rhopar(nbox,nmodes)
 REAL, INTENT(IN OUT) :: dvol(nbox,nmodes)
 REAL, INTENT(IN OUT) :: wvol(nbox,nmodes)
+REAL, INTENT(IN OUT) :: sarea(nbox,nmodes)
 REAL, INTENT(IN) :: sm(nbox)
 REAL, INTENT(IN) :: aird(nbox)
 REAL, INTENT(IN) :: airdm3(nbox)
@@ -453,6 +468,8 @@ REAL, INTENT(IN OUT) :: mdwat(nbox,nmodes)
 REAL, INTENT(IN OUT) :: s0g(nbox,nadvg)
 REAL, INTENT(IN OUT) :: delso2(nbox)
 REAL, INTENT(IN OUT) :: delso2_2(nbox)
+REAL, INTENT(IN OUT) :: delhpmtf_wet_aq(nbox) !+Yao
+REAL, INTENT(IN OUT) :: delhpmtf_het_aer(nbox) !+Yao
 REAL, INTENT(IN OUT) :: pvol(nbox,nmodes,glomap_variables%ncp)
 REAL, INTENT(IN OUT) :: pvol_wat(nbox,nmodes)
 REAL, INTENT(IN OUT) :: bud_aer_mas(nbox,0:nbudaer)
@@ -492,6 +509,11 @@ REAL :: s0g_to_gc
 REAL :: s0g_to_gc_sec_org
 REAL :: frac_aq_acc(nbox)
 REAL :: frac_aq_cor(nbox)
+REAL :: frac_het_ait(nbox) !Yao
+REAL :: frac_het_acc(nbox) !Yao
+REAL :: frac_het_cor(nbox) !Yao
+REAL :: mdt_save(nbox) !Yao - diagnostic tracking growth due to HPMTF het chem
+REAL :: del_mdt(nbox) !Yao - diagnostic tracking growth due to HPMTF het chem
 REAL :: totwetox(nbox)
 REAL :: kii_arr(nbox,nmodes)
 REAL :: kij_arr(nbox,nmodes,nmodes)
@@ -706,13 +728,21 @@ IF (ichem == 1) THEN
       !
     END IF ! IF WETOX_IN_AER=1
     ! n.b. if WETOX_IN_AER.NE.1, then DELSO2,DELSO2_2 passed in to AERO_STEP
+    !++Yao likewise for HPMTF
     !
   ELSE
     delso2  (:)=0.0
     delso2_2(:)=0.0
+    delhpmtf_wet_aq(:)=0.0 !Yao add HPMTF aqueous phase uptake
   END IF ! if WETOX_ON=1
+
+  IF (verbose >= 2) THEN
+    WRITE(umMessage,*) ' Yao: ukca_aero_step Calculating HPMTF aqueous uptake to H2SO4'
+    CALL umPrint(umMessage,src='ukca_aero_step')
+  END IF
   !
-  totwetox(:)=delso2(:)+delso2_2(:) ! this is zero if WETOX_ON=0
+  !totwetox(:)=delso2(:)+delso2_2(:) ! this is zero if WETOX_ON=0
+  totwetox(:)=delso2(:)+delso2_2(:)+delhpmtf_wet_aq(:) ! Yao add HPMTF aqueous term
   !
   IF (iactmethod > 0) THEN ! if cloud processing on
     !
@@ -738,13 +768,43 @@ IF (ichem == 1) THEN
     !
   END WHERE
   !
+  mdt_save(:) = 0.0 !Yao - diagnostic Store initial mass before update
+  del_mdt(:) = 0.0  !Yao - Computes the increase in mass after update
   WHERE (mask2(:))
     !       Update soluble accum mode H2SO4 mass due to aqueous chem.
+    !Yao note: ND is the particle number concentration in each mode (per cm3)
+    !         MD is each component mass of aerosol ptcl in mode (particle^-1)
+    !         MDT is Avg total mass of aerosol ptcl in mode (particle^-1)
+    !Yao Stores initial mass for mode 3 (soluble accumulation) before update
+    mdt_save(:) = mdt(:,3)
+    !Yao Updates component mass (md) for sulfate component
     md(:,3,cp_su)=(md(:,3,cp_su)*nd(:,3)+                                      &
                    frac_aq_acc(:)*totwetox(:))/nd(:,3)
+    !Yao Updates total mass (mdt) for sulfate component
     mdt(:,3)=(mdt(:,3)*nd(:,3)+frac_aq_acc(:)*totwetox(:))/nd(:,3)
+    !Yao Calculates mass increase in total mass (mdt) for sulfate component
+    del_mdt(:) = mdt(:,3)-mdt_save(:)
   END WHERE ! if some particles in soluble accum mode
   !
+  !++Yao printouts for SO2 and HPMTF aqueous growth to accum. mode
+  IF (verbose >= 2) THEN
+      WRITE(umMessage,*) ' SO2 AQ growth to accum. mode: '
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'mdt before: ',                            &
+          MINVAL(mdt_save(:)), MAXVAL(mdt_save(:)),                             &
+          SUM(mdt_save(:))/REAL(SIZE(mdt_save(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'mdt after: ',                             &
+          MINVAL(mdt(:,3)), MAXVAL(mdt(:,3)),                                   &
+          SUM(mdt(:,3))/REAL(SIZE(mdt(:,3)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'del_mdt: ',                           &
+          MINVAL(del_mdt(:)), MAXVAL(del_mdt(:)),                       &
+          SUM(del_mdt(:))/REAL(SIZE(del_mdt(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+  END IF
+  !--Yao
+
   IF (nmasclprsuaccsol1 > 0) THEN
     WHERE (mask2(:))
       bud_aer_mas(:,nmasclprsuaccsol1)=                                        &
@@ -759,13 +819,36 @@ IF (ichem == 1) THEN
     END WHERE
   END IF
   !
+  mdt_save(:) = 0.0 !Yao
+  del_mdt(:) = 0.0  !Yao
   WHERE (mask3(:))
     !       Update soluble coarse mode H2SO4 mass due to aqueous chem.
+    mdt_save(:) = mdt(:,4) !Yao
     md(:,4,cp_su)=(md(:,4,cp_su)*nd(:,4)+                                      &
                    frac_aq_cor(:)*totwetox(:))/nd(:,4)
     mdt(:,4)=(mdt(:,4)*nd(:,4)+frac_aq_cor(:)*totwetox(:))/nd(:,4)
+    del_mdt(:) = mdt(:,4)-mdt_save(:) !Yao
   END WHERE ! if some particles in soluble coarse mode
   !
+  !++Yao printouts for SO2 and HPMTF aqueous growth to coarse mode
+  IF (verbose >= 2) THEN
+      WRITE(umMessage,*) ' SO2 AQ growth to coarse mode: '
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'mdt before: ',                            &
+          MINVAL(mdt_save(:)), MAXVAL(mdt_save(:)),                             &
+          SUM(mdt_save(:))/REAL(SIZE(mdt_save(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'mdt after: ',                             &
+          MINVAL(mdt(:,4)), MAXVAL(mdt(:,4)),                                   &
+          SUM(mdt(:,4))/REAL(SIZE(mdt(:,4)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'del_mdt: ',                           &
+          MINVAL(del_mdt(:)), MAXVAL(del_mdt(:)),                       &
+          SUM(del_mdt(:))/REAL(SIZE(del_mdt(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+  END IF
+  !--Yao
+
   IF (nmasclprsucorsol1 > 0) THEN
     WHERE (mask3(:))
       bud_aer_mas(:,nmasclprsucorsol1)=                                        &
@@ -791,6 +874,167 @@ IF (ichem == 1) THEN
     CALL ukca_calcminmaxndmdt(nbox,nd,mdt,verbose)
   END IF
   !
+  !++Yao Include growth due to heterogeneous uptake of HPMTF
+  IF (l_ukca_st_hpmtf_a) THEN
+
+    IF (verbose >= 2) THEN
+      WRITE(umMessage,*) ' Yao: ukca_aero_step calculates HPMTF het uptake to H2SO4'
+      CALL umPrint(umMessage,src='ukca_aero_step')
+    END IF
+    ! Reassign masks including the soluble aitkin mode
+    mask(:) = (nd(:,2) + nd(:,3) + nd(:,4) > num_eps(4)) .AND. &
+              (sarea(:,2) + sarea(:,3) + sarea(:,4) > 1e-30)
+
+    mask1(:) = mask(:) .AND. &
+               (nd(:,2) > num_eps(2)) .AND. &
+               (sarea(:,2) > 1e-30)
+
+    mask2(:) = mask(:) .AND. &
+               (nd(:,3) > num_eps(3)) .AND. &
+               (sarea(:,3) > 1e-30)
+
+    mask3(:) = mask(:) .AND. &
+               (nd(:,4) > num_eps(4)) .AND. &
+               (sarea(:,4) > 1e-30)
+
+    frac_het_ait(:) = 0.0
+    frac_het_acc(:) = 0.0
+    frac_het_cor(:) = 0.0
+
+    ! Calculate fractionation between modes
+    ! Calculate sarea fractions to partition between ait, acc and cor    
+    WHERE (mask1(:))
+      frac_het_ait(:) = sarea(:,2) / (sarea(:,2) + sarea(:,3) + sarea(:,4))
+    END WHERE
+
+    WHERE (mask2(:))
+      frac_het_acc(:) = sarea(:,3) / (sarea(:,2) + sarea(:,3) + sarea(:,4))
+    END WHERE
+
+    WHERE (mask3(:))
+      frac_het_cor(:) = sarea(:,4) / (sarea(:,2) + sarea(:,3) + sarea(:,4))
+    END WHERE
+
+    IF (verbose >= 2) THEN
+      WRITE(umMessage,'(A14,3E12.5)') 'frac_het_ait: ',                      &
+            MINVAL(frac_het_ait(:)), MAXVAL(frac_het_ait(:)),                &
+            SUM(frac_het_ait(:))/REAL(SIZE(frac_het_ait(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A14,3E12.5)') 'frac_het_acc: ',                      &
+            MINVAL(frac_het_acc(:)), MAXVAL(frac_het_acc(:)),                &
+            SUM(frac_het_acc(:))/REAL(SIZE(frac_het_acc(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A14,3E12.5)') 'frac_het_cor: ',                      &
+            MINVAL(frac_het_cor(:)), MAXVAL(frac_het_cor(:)),                &
+            SUM(frac_het_cor(:))/REAL(SIZE(frac_het_cor(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+    END IF
+
+    IF (verbose >= 2) THEN
+      WRITE(umMessage,'(A18,3E12.5)') 'delhpmtf_het_aer: ',                  &
+            MINVAL(delhpmtf_het_aer(:)), MAXVAL(delhpmtf_het_aer(:)),        &
+            SUM(delhpmtf_het_aer(:))/REAL(SIZE(delhpmtf_het_aer(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+    END IF
+
+    mdt_save(:) = 0.0 !Yao
+    del_mdt(:) = 0.0  !Yao
+    WHERE (mask1(:))
+      !       Update aitkin mode H2SO4 mass due to HPMTF het chem.
+      mdt_save(:) = mdt(:,2)
+      md(:,2,cp_su)=(md(:,2,cp_su)*nd(:,2)+                                  &
+                     frac_het_ait(:)*delhpmtf_het_aer(:))/nd(:,2)
+      mdt(:,2)=(mdt(:,2)*nd(:,2)+frac_het_ait(:)*delhpmtf_het_aer(:))/nd(:,2)
+      del_mdt(:) = mdt(:,2)-mdt_save(:) !Yao
+    END WHERE
+
+    IF (verbose >= 2) THEN
+      WRITE(umMessage,*) ' Yao: HPMTF het growth to aitkin mode: '
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'mdt before: ',                         &
+          MINVAL(mdt_save(:)), MAXVAL(mdt_save(:)),                           &
+          SUM(mdt_save(:))/REAL(SIZE(mdt_save(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'mdt after: ',                          &
+          MINVAL(mdt(:,2)), MAXVAL(mdt(:,2)),                                 &
+          SUM(mdt(:,2))/REAL(SIZE(mdt(:,2)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'del_mdt: ',                            &
+          MINVAL(del_mdt(:)), MAXVAL(del_mdt(:)),                             &
+          SUM(del_mdt(:))/REAL(SIZE(del_mdt(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+    END IF
+
+    mdt_save(:) = 0.0 !Yao
+    del_mdt(:) = 0.0  !Yao
+    WHERE (mask2(:))
+      !       Update accum mode H2SO4 mass due to HPMTF het chem.
+      mdt_save(:) = mdt(:,3)
+      md(:,3,cp_su)=(md(:,3,cp_su)*nd(:,3)+                                      &
+                     frac_het_acc(:)*delhpmtf_het_aer(:))/nd(:,3)
+      mdt(:,3)=(mdt(:,3)*nd(:,3)+frac_het_acc(:)*delhpmtf_het_aer(:))/nd(:,3)
+      del_mdt(:) = mdt(:,3)-mdt_save(:) !Yao
+    END WHERE
+
+    IF (verbose >= 2) THEN
+      WRITE(umMessage,*) ' Yao: HPMTF het growth to accum. mode: '
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'mdt before: ',                           &
+          MINVAL(mdt_save(:)), MAXVAL(mdt_save(:)),                             &
+          SUM(mdt_save(:))/REAL(SIZE(mdt_save(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'mdt after: ',                            &
+          MINVAL(mdt(:,3)), MAXVAL(mdt(:,3)),                                   &
+          SUM(mdt(:,3))/REAL(SIZE(mdt(:,3)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'del_mdt: ',                            &
+          MINVAL(del_mdt(:)), MAXVAL(del_mdt(:)),                             &
+          SUM(del_mdt(:))/REAL(SIZE(del_mdt(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+    END IF
+
+    mdt_save(:) = 0.0 !Yao
+    del_mdt(:) = 0.0  !Yao
+    WHERE (mask3(:))
+      !       Update coarse mode H2SO4 mass due to HPMTF het chem.
+      mdt_save(:) = mdt(:,4)
+      md(:,4,cp_su)=(md(:,4,cp_su)*nd(:,4)+                                      &
+                     frac_het_cor(:)*delhpmtf_het_aer(:))/nd(:,4)
+      mdt(:,4)=(mdt(:,4)*nd(:,4)+frac_het_cor(:)*delhpmtf_het_aer(:))/nd(:,4)
+      del_mdt(:) = mdt(:,4)-mdt_save(:) !Yao
+    END WHERE
+
+    IF (verbose >= 2) THEN
+      WRITE(umMessage,*) ' Yao: HPMTF het growth to coarse mode: '
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'mdt before: ',                            &
+          MINVAL(mdt_save(:)), MAXVAL(mdt_save(:)),                              &
+          SUM(mdt_save(:))/REAL(SIZE(mdt_save(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'mdt after: ',                             &
+          MINVAL(mdt(:,4)), MAXVAL(mdt(:,4)),                                    &
+          SUM(mdt(:,4))/REAL(SIZE(mdt(:,4)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      WRITE(umMessage,'(A10,3E12.5)') 'del_mdt: ',                              &
+          MINVAL(del_mdt(:)), MAXVAL(del_mdt(:)),                               &
+          SUM(del_mdt(:))/REAL(SIZE(del_mdt(:)))
+      CALL umPrint(umMessage,src='ukca_aero_step')
+    END IF
+  
+    IF (checkmd_nd == 1) THEN
+      process='Yao: Done HPMTF het chemistry  '
+      CALL ukca_check_md_nd(nbox,process,nd,md,mdt)
+    END IF
+  !
+    IF (verbose >= 2) THEN
+      WRITE(umMessage,'(A35)') 'After UKCA_WETOX has updated MD,MDT'
+      CALL umPrint(umMessage,src='ukca_aero_step')
+      CALL ukca_calcminmaxndmdt(nbox,nd,mdt,verbose)
+    END IF
+  
+  END IF ! IF l_ukca_st_hpmtf_a
+  !--Yao end of HPMTF Heterogeneous uptake
+
 END IF ! ICHEM=1
 !
 !     Calculate aerosol dry deposition

@@ -8570,9 +8570,9 @@ asad_flux_defn('DEP',50155,'W',.TRUE.,0,1,                                     &
 asad_flux_defn('RXN',50331,'J',.FALSE.,0,4,                                    &
 ['COS       ','PHOTON    '],                                                   &
 ['CO        ','SO2       ','          ','          ']),                        &
-asad_flux_defn('RXN',50332,'J',.FALSE.,0,4,                                    &
+asad_flux_defn('RXN',50332,'J',.FALSE.,0,5,                                    &
 ['H2SO4     ','PHOTON    '],                                                   &
-['SO3       ','OH        ','          ','          ']),                        &
+['SO3       ','OH        ','H         ','          ']),                        &
 asad_flux_defn('RXN',50333,'J',.FALSE.,0,4,                                    &
 ['SO3       ','PHOTON    '],                                                   &
 ['SO2       ','O(3P)     ','          ','          ']),                        &
@@ -8766,19 +8766,169 @@ asad_flux_defn('DEP',50155,'W',.TRUE.,0,1,                                     &
 ['          ','          ','          ','          '])                         &
 ]
 
-! Add extra het chem fluxes for both troposphere and stratosphere
-! Reactions are used in both StratTrop and CRI-Strat2
-! Note that B85 is a biomolecular reaction but is aping a heterogeneous one
+! Yao update additional Strat-Trop marine S chemistry for
+! i_ukca_chem_version=121
 TYPE(asad_flux_defn), PARAMETER, PUBLIC ::                                     &
-                         het_chem_n2o5_h2o(2) = [                              &
-! B85 N2O5+H2O
-asad_flux_defn('RXN',50993,'B',.FALSE.,0,4,                                    &
-['N2O5      ','H2O       '],                                                   &
+                         new_marines_aerochem(41) = [                          &
+asad_flux_defn('RXN',50144,'B',.FALSE.,0,4,                                    &
+['CS2       ','OH        '],                                                   &
+['COS       ','SO2       ','          ','          ']),                        &
+asad_flux_defn('RXN',50145,'B',.FALSE.,0,4,                                    &
+['H2S       ','OH        '],                                                   &
+['SO2       ','H2O       ','          ','          ']),                        &
+asad_flux_defn('RXN',50146,'B',.FALSE.,0,4,                                    &
+['COS       ','OH        '],                                                   &
+['CO2       ','SO2       ','          ','          ']),                        &
+asad_flux_defn('RXN',50147,'B',.FALSE.,0,3,                                    &
+['Monoterp  ','OH        '],                                                   &
+['Sec_Org   ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50148,'B',.FALSE.,0,3,                                    &
+['Monoterp  ','O3        '],                                                   &
+['Sec_Org   ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50149,'B',.FALSE.,0,3,                                    &
+['Monoterp  ','NO3       '],                                                   &
+['Sec_Org   ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50150,'T',.FALSE.,0,4,                                    &
+['SO2       ','OH        '],                                                   &
+['HO2       ','SO3       ','          ','          ']),                        &
+asad_flux_defn('RXN',50151,'H',.FALSE.,0,3,                                    &
+['SO2       ','H2O2      '],                                                   &
+['NULL0     ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50152,'H',.FALSE.,0,3,                                    &
+['SO2       ','O3        '],                                                   &
+['NULL1     ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50153,'H',.FALSE.,0,3,                                    &
+['SO2       ','O3        '],                                                   &
+['NULL2     ','          ','          ','          ']),                        &
+asad_flux_defn('DEP',50154,'D',.TRUE.,0,1,                                     &
+['SO2       ','          '],                                                   &
+['          ','          ','          ','          ']),                        &
+asad_flux_defn('DEP',50155,'W',.TRUE.,0,1,                                     &
+['SO2       ','          '],                                                   &
+['          ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50331,'J',.FALSE.,0,4,                                    &
+['COS       ','PHOTON    '],                                                   &
+['CO        ','SO2       ','          ','          ']),                        &
+asad_flux_defn('RXN',50332,'J',.FALSE.,0,5,                                    &
+['H2SO4     ','PHOTON    '],                                                   &
+['SO3       ','OH        ','H         ','          ']),                        &
+asad_flux_defn('RXN',50333,'J',.FALSE.,0,4,                                    &
+['SO3       ','PHOTON    '],                                                   &
+['SO2       ','O(3P)     ','          ','          ']),                        &
+asad_flux_defn('RXN',50334,'B',.FALSE.,0,3,                                    &
+['SO2       ','O3        '],                                                   &
+['SO3       ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50336,'B',.FALSE.,0,4,                                    &
+['COS       ','O(3P)     '],                                                   &
+['CO        ','SO2       ','          ','          ']),                        &
+! retain H2O product here as in the original scheme
+asad_flux_defn('RXN',50337,'B',.FALSE.,0,4,                                    &
+['SO3       ','H2O       '],                                                   &
+['H2SO4     ','H2O       ','          ','          ']),                        &
+asad_flux_defn('RXN',50451,'T',.FALSE.,0,4,                                    &
+['DMS       ','OH        '],                                                   &
+['DMSO      ','HO2       ','          ','          ']),                        &
+asad_flux_defn('RXN',50452,'B',.FALSE.,0,4,                                    &
+['DMS       ','OH        '],                                                   &
+['MeSCH2OO  ','H2O       ','          ','          ']),                        &
+asad_flux_defn('RXN',50453,'B',.FALSE.,0,4,                                    &
+['DMS       ','NO3       '],                                                   &
+['MeSCH2OO  ','HNO3      ','          ','          ']),                        &
+asad_flux_defn('RXN',50454,'B',.FALSE.,0,4,                                    &
+['MeSH      ','OH        '],                                                   &
+['MeS       ','H2O       ','          ','          ']),                        &
+asad_flux_defn('RXN',50455,'B',.FALSE.,0,4,                                    &
+['MeSH      ','NO3       '],                                                   &
+['MeS       ','HNO3      ','          ','          ']),                        &
+asad_flux_defn('RXN',50456,'B',.FALSE.,0,5,                                    &
+['HPMTF     ','OH        '],                                                   &
+['HOOCH2S   ','CO        ','H2O       ','          ']),                        &
+asad_flux_defn('RXN',50457,'B',.FALSE.,0,6,                                    &
+['HPMTF     ','OH        '],                                                   &
+['COS       ','HCHO      ','OH        ','H2O       ']),                        &
+asad_flux_defn('RXN',50458,'J',.FALSE.,0,5,                                    &
+['HPMTF     ','PHOTON    '],                                                   &
+['HOOCH2S   ','HO2       ','CO        ','          ']),                        &
+!++Yao Heterogeneous uptake of HPMTF to aerosol
+!Type'H' need +1 extra surface species in the count of species
+asad_flux_defn('RXN',50459,'H',.FALSE.,0,3,                                    &
+['HPMTF     ','          '],                                                   &
+['NULL3     ','          ','          ','          ']),                        &
+!++Yao Aqueous uptake of HPMTF to cloud droplets
+asad_flux_defn('RXN',50460,'H',.FALSE.,0,3,                                    &
+['HPMTF     ','          '],                                                   &
+['NULL4     ','          ','          ','          ']),                        &
+!++Yao add extra COS production from HPMTF chemistry
+asad_flux_defn('RXN',50461,'B',.FALSE.,0,4,                                    &
+['OCHSOH    ','OH        '],                                                   &
+['COS       ','OH        ','          ','          ']),                        &
+!++Yao add extra COS production from HPMTF chemistry
+asad_flux_defn('RXN',50462,'B',.FALSE.,0,4,                                    &
+['TPA       ','OH        '],                                                   &
+['COS       ','OH        ','          ','          ']),                        &
+!Yao add MTMP related reactions
+!Count of species has minimum requirement of 3
+asad_flux_defn('RXN',50463,'B',.FALSE.,0,3,                                    &
+['MeSCH2OO  ','          '],                                                   &
+['HPMTMP    ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50464,'B',.FALSE.,0,3,                                    &
+['MeSCH2OO  ','HO2       '],                                                   &
+['MeSCH2OOH ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50465,'B',.FALSE.,0,5,                                    &
+['MeSCH2OO  ','NO        '],                                                   &
+['MeS       ','HCHO      ','NO2       ','          ']),                        &
+asad_flux_defn('RXN',50466,'B',.FALSE.,0,4,                                    &
+['MeSCH2OO  ','RO2       '],                                                   &
+['MeS       ','HCHO      ','          ','          ']),                        &
+!Yao add CH3SO3 related reactions
+asad_flux_defn('RXN',50467,'B',.FALSE.,0,4,                                    &
+['MeSO2O2   ','HO2       '],                                                   &
+['MeSO3     ','OH        ','          ','          ']),                        &
+asad_flux_defn('RXN',50468,'B',.FALSE.,0,4,                                    &
+['MeSO2O2   ','NO        '],                                                   &
+['MeSO3     ','NO2       ','          ','          ']),                        &
+asad_flux_defn('RXN',50469,'B',.FALSE.,0,3,                                    &
+['MeSO2O2   ','RO2       '],                                                   &
+['MeSO3     ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50470,'B',.FALSE.,0,4,                                    &
+['MeSO3     ','DMS       '],                                                   &
+['MSA       ','MeSCH2OO  ','          ','          ']),                        &
+asad_flux_defn('RXN',50471,'B',.FALSE.,0,4,                                    &
+['MeSO3     ','MeSH      '],                                                   &
+['MSA       ','MeS       ','          ','          ']),                        &
+!num_species=2(reactants, including blank slots)+number_of_non-blank_products
+asad_flux_defn('RXN',50472,'B',.FALSE.,0,4,                                    &
+['MeSO3     ','          '],                                                   &
+['MeOO      ','SO3       ','          ','          ']),                        &
+asad_flux_defn('RXN',50473,'B',.FALSE.,0,4,                                    &
+['MSA       ','OH        '],                                                   &
+['MeSO3     ','H2O       ','          ','          '])                         &
+]
+
+! Yao add extra het chem fluxes for both troposphere and stratosphere
+! For StratTrop scheme, trop het chem is turned on
+! Trop het'H' need +1 extra surface species in the count of species
+! 50999-50995 items are reserved, so add fluxes to from 50994 backward
+TYPE(asad_flux_defn), PARAMETER, PUBLIC ::                                     &
+                         het_chem_strattrop(6) = [                             &
+asad_flux_defn('RXN',50989,'H',.FALSE.,0,4,                                    &
+['ClONO2    ','H2O       '],                            & ! ClONO2+H2O H01
+['HOCl      ','HONO2     ','          ','          ']),                        &
+asad_flux_defn('RXN',50990,'H',.FALSE.,0,5,                                    &
+['N2O5      ','HCl       '],                            & ! PSC N2O5-HCl H05
+['Cl        ','NO2       ','HONO2     ','          ']),                        &
+asad_flux_defn('RXN',50991,'B',.FALSE.,0,4,                                    &
+['N2O5      ','H2O       '],                            & ! B85 bimolecular
 ['HONO2     ','HONO2     ','          ','          ']),                        &
-! PSC N2O5-H2O H04
-asad_flux_defn('RXN',50994,'H',.FALSE.,0,4,                                    &
-['N2O5      ','H2O       '],                                                   &
-['HONO2     ','HONO2     ','          ','          '])                         &
+asad_flux_defn('RXN',50992,'H',.FALSE.,0,4,                                    &
+['N2O5      ','H2O       '],                            & ! PSC N2O5-H2O H04
+['HONO2     ','HONO2     ','          ','          ']),                        &
+asad_flux_defn('RXN',50993,'H',.FALSE.,0,3,                                    &
+['N2O5      ','          '],                            & ! Trophet H17
+['HONO2     ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50994,'H',.FALSE.,0,3,                                    &
+['HO2       ','          '],                            & ! Trophet H18
+['H2O2      ','          ','          ','          '])                         &
 ]
 
 
@@ -8867,7 +9017,8 @@ TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_h2o_budget(:)
 TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_ch4_budget_loss(:)
 TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_ch4_drydep(:)
 TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_ch4_ste(:)
-TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_het_chem_n2o5_h2o(:)
+TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_new_marines_aerochem(:) !Yao
+TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_het_chem_strattrop(:) !Yao
 
 INTEGER :: p1                   ! start position in asad_chemical_fluxes array
 INTEGER :: p2                   ! end position in asad_chemical_fluxes array
@@ -8972,7 +9123,9 @@ IF (ukca_config%l_ukca_strattrop) THEN
   ALLOCATE(aa_strat_o3_misc(SIZE(asad_strat_o3_misc)))
   aa_strat_o3_misc = asad_strat_o3_misc
   ! aa_aerosol_chem
-  IF (ukca_config%l_ukca_chem_aero) THEN
+  ! Yao add condition to check if the DMS-MeSH flag is false
+  IF ((ukca_config%l_ukca_chem_aero) .AND.                      &
+      (.NOT. ukca_config%l_ukca_st_dms_mesh)) THEN
     IF (ukca_config%i_ukca_chem_version >= ichem_version_132) THEN
       ALLOCATE(aa_aerosol_chem(SIZE(asad_aerosol_chem_strattrop_132)))
       aa_aerosol_chem = asad_aerosol_chem_strattrop_132
@@ -9040,9 +9193,21 @@ IF (ukca_config%l_ukca_strattrop) THEN
     ALLOCATE(aa_ch4_ste(SIZE(asad_ch4_ste)))
     aa_ch4_ste = asad_ch4_ste
   END IF
-  ! aa_het_chem_n2o5_h2o
-  ALLOCATE(aa_het_chem_n2o5_h2o(SIZE(het_chem_n2o5_h2o)))
-  aa_het_chem_n2o5_h2o = het_chem_n2o5_h2o
+  ! Yao add new marine S chemistry
+  IF (ukca_config%l_ukca_chem_aero) THEN
+    IF (ukca_config%i_ukca_chem_version >= ichem_version_121) THEN
+      IF (ukca_config%l_ukca_st_dms_mesh) THEN
+      ALLOCATE(aa_new_marines_aerochem(SIZE(new_marines_aerochem)))
+      aa_new_marines_aerochem = new_marines_aerochem
+      END IF
+    END IF
+  END IF
+  !Yao add trop het chem check
+  ! aa_het_chem_strattrop
+  IF (ukca_config%l_ukca_trophet) THEN
+    ALLOCATE(aa_het_chem_strattrop(SIZE(het_chem_strattrop)))
+    aa_het_chem_strattrop = het_chem_strattrop
+  END IF
 
 ELSE IF (ukca_config%l_ukca_cristrat) THEN
   ! Select the asad diagnostics appropriate for CRI-Strat chemistry and
@@ -9251,9 +9416,6 @@ ELSE IF (ukca_config%l_ukca_cristrat) THEN
     ALLOCATE(aa_oxidN_wetdep(SIZE(cri_oxidN_wetdep)))
     aa_oxidN_wetdep = cri_oxidN_wetdep
   END IF
-  ! aa_het_chem_n2o5_h2o
-  ALLOCATE(aa_het_chem_n2o5_h2o(SIZE(het_chem_n2o5_h2o)))
-  aa_het_chem_n2o5_h2o = het_chem_n2o5_h2o
 
 
 ELSE IF (ukca_config%l_ukca_offline .OR. ukca_config%l_ukca_offline_be) THEN
@@ -9327,8 +9489,11 @@ IF (ALLOCATED(aa_ch4_drydep))                                                  &
    n_chemical_fluxes = n_chemical_fluxes + SIZE(aa_ch4_drydep)
 IF (ALLOCATED(aa_ch4_ste))                                                     &
    n_chemical_fluxes = n_chemical_fluxes + SIZE(aa_ch4_ste)
-IF (ALLOCATED(aa_het_chem_n2o5_h2o))                                           &
-   n_chemical_fluxes = n_chemical_fluxes + SIZE(aa_het_chem_n2o5_h2o)
+IF (ALLOCATED(aa_new_marines_aerochem))                                        &
+   n_chemical_fluxes = n_chemical_fluxes + SIZE(aa_new_marines_aerochem)
+IF (ALLOCATED(aa_het_chem_strattrop))                                          &
+   n_chemical_fluxes = n_chemical_fluxes + SIZE(aa_het_chem_strattrop)
+! Yao increment the number of chemical fluxes above
 
 ALLOCATE(asad_chemical_fluxes(n_chemical_fluxes))
 
@@ -9472,9 +9637,14 @@ IF (ALLOCATED(aa_ch4_ste)) THEN
   asad_chemical_fluxes(p1:p2) = aa_ch4_ste(:)
   p1 = p2 + 1
 END IF
-IF (ALLOCATED(aa_het_chem_n2o5_h2o)) THEN
-  p2 = p1 + SIZE(aa_het_chem_n2o5_h2o) - 1
-  asad_chemical_fluxes(p1:p2) = aa_het_chem_n2o5_h2o(:)
+IF (ALLOCATED(aa_new_marines_aerochem)) THEN
+  p2 = p1 + SIZE(aa_new_marines_aerochem) - 1
+  asad_chemical_fluxes(p1:p2) = aa_new_marines_aerochem(:)
+  p1 = p2 + 1
+END IF
+IF (ALLOCATED(aa_het_chem_strattrop)) THEN
+  p2 = p1 + SIZE(aa_het_chem_strattrop) - 1
+  asad_chemical_fluxes(p1:p2) = aa_het_chem_strattrop(:)
   p1 = p2 + 1
 END IF
 
@@ -9530,7 +9700,8 @@ IF (printstatus > PrStatus_Normal) THEN
 END IF
 
 ! Deallocate the generic arrays
-IF (ALLOCATED(aa_het_chem_n2o5_h2o))     DEALLOCATE(aa_het_chem_n2o5_h2o)
+IF (ALLOCATED(aa_het_chem_strattrop))    DEALLOCATE(aa_het_chem_strattrop)
+IF (ALLOCATED(aa_new_marines_aerochem))  DEALLOCATE(aa_new_marines_aerochem)
 IF (ALLOCATED(aa_ch4_ste))               DEALLOCATE(aa_ch4_ste)
 IF (ALLOCATED(aa_ch4_drydep))            DEALLOCATE(aa_ch4_drydep)
 IF (ALLOCATED(aa_ch4_budget_loss))       DEALLOCATE(aa_ch4_budget_loss)

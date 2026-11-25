@@ -189,6 +189,7 @@ INTEGER :: jspf          ! loop variable - all active chemical species in f
 INTEGER :: k             ! loop variable
 INTEGER :: klevel        ! dummy variable
 INTEGER :: l             ! loop variable
+INTEGER :: i_cdnc        ! Yao add Index for CDNC in all_ntp array
 
 INTEGER :: kcs           ! loop variable, start level of current segment/chunk
 INTEGER :: kce           ! loop variable, end level of current segment/chunk
@@ -207,12 +208,13 @@ REAL :: zp  (model_levels)        ! 1-D pressure
 REAL :: zt  (model_levels)        ! 1-D temperature
 REAL :: zclw(model_levels)        ! 1-D cloud liquid water
 REAL :: zfcloud(model_levels)     ! 1-D cloud fraction
+REAL :: zcdnc(model_levels)       ! Yao 1-D cloud droplet number concentration
 REAL :: zq(model_levels)          ! 1-D water vapour vmr
 REAL :: co2_1d(model_levels)      ! 1-D CO2 vmr
 REAL :: zprt1d(model_levels,jppj) ! 1-D photolysis rates for ASAD
 REAL :: zdryrt2(model_levels, jpdd)               ! dry dep rate
 REAL :: zwetrt2(model_levels, jpdw)               ! wet dep rat
-REAL :: rc_het(model_levels,2)                ! heterog rates for trop chem
+REAL :: rc_het(model_levels,3)                ! heterog rates for trop chem; Yao +HPMTF rate
 REAL :: H_plus_2d_arr(theta_field_size,model_levels) ! 2-D pH array to use in
                                                      ! wet deposition
 REAL :: H_plus_1d_arr(model_levels)  ! 1-D pH array to use in chemical solvers
@@ -277,10 +279,17 @@ IF (l_autotune_segments) THEN
 END IF
 #endif
 
+! Yao look up i_cdnc once before the OpenMP parallel region
+IF (ukca_config%l_ukca_st_hpmtf_a) THEN
+  i_cdnc = name2ntpindex('cdnc      ')
+ELSE
+  i_cdnc = -1
+END IF
+
 ! Model levels loop
 !$OMP PARALLEL DEFAULT(NONE)                                                   &
 !$OMP PRIVATE(cmessage, errcode, i, ierr, j, js, l, rc_het, stratflag,         &
-!$OMP         ystore, zclw, zdryrt2, zfcloud, zftr, have_nat1d,                &
+!$OMP         ystore, zclw, zdryrt2, zfcloud, zcdnc, zftr, have_nat1d,         &
 !$OMP         zp, zprt1d, zq, zt, co2_1d, zwetrt2,                             &
 !$OMP         kcs, kce, chunk_size, dpd_full, dpw_full,                        &
 !$OMP         fpsc1_full, fpsc2_full, prk_full, y_full, jspf, jna,             &
@@ -303,7 +312,7 @@ END IF
 !$OMP        o1d_in_ss, o3p_in_ss, photol_rates, pres, q, qcf, qcl,            &
 !$OMP        row_length, rows, so4_sa, shno3_3d,                               &
 !$OMP        temp, tracer, uph2so4inaer, volume, zdryrt, zwetrt,               &
-!$OMP        H_plus_3d_arr)
+!$OMP        H_plus_3d_arr, i_cdnc)
 
 IF (.NOT. ALLOCATED(ystore) .AND. uph2so4inaer == 1)                           &
                              ALLOCATE(ystore(model_levels))
@@ -352,6 +361,12 @@ DO i=1,rows
     ! for use in ASAD chemical solver
     zclw(:) = qcl(j,i,:)
     zfcloud(:) = cloud_frac(j,i,:)
+    !++Yao extract CDNC if running HPMTF heterogeneous chemistry
+    IF (i_cdnc > 0) THEN
+      zcdnc  = all_ntp(i_cdnc)%data_3d(j,i,:)
+    ELSE
+      zcdnc(:) = 0.0
+    END IF
 
     ! Convert mmr into vmr for tracers. Pass data from the tracer 3D array,
     ! unwrap it and pass into the 1D zftr array before calling ASAD_CDRIVE.
@@ -447,7 +462,15 @@ DO i=1,rows
         l = name2ntpindex('het_ho2   ')
         rc_het(:,2) = all_ntp(l)%data_3d(j,i,:)
       ELSE
-        rc_het(:,:) = 0.0
+        rc_het(:,1:2) = 0.0
+      END IF
+
+      !Yao add HPMTF
+      IF (ukca_config%l_ukca_st_hpmtf_a) THEN
+        l = name2ntpindex('het_hpmtf ')
+        rc_het(:,3) = all_ntp(l)%data_3d(j,i,:)   
+      ELSE
+        rc_het(:,3) = 0.0
       END IF
 
       have_nat1d(:) = have_nat3d(j,i,:)
@@ -493,6 +516,7 @@ DO i=1,rows
         END IF
 
         ! Call asad_cdrive with segmented arrays
+        ! Yao add zcdnc to asad_cdrive routine
         CALL asad_cdrive(zftr(kcs:kce,:),                                      &
                          zp(kcs:kce),                                          &
                          zt(kcs:kce),                                          &
@@ -500,6 +524,7 @@ DO i=1,rows
                          co2_1d(kcs:kce),                                      &
                          zfcloud(kcs:kce),                                     &
                          zclw(kcs:kce),                                        &
+                         zcdnc(kcs:kce),                                       &
                          j,i,klevel,                                           &
                          zdryrt2(kcs:kce,:),                                   &
                          zwetrt2(kcs:kce,:),                                   &
