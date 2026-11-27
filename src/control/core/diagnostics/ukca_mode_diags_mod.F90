@@ -514,13 +514,14 @@ INTEGER :: item_number_cmip6(nmodes) =                                         &
    stashcode_n_cor_insol, stashcode_n_sup_insol]
 
 ! Table to locate STASH item numbers for total aerosol loads
-! Positions for SO, NO3, and NH4 unused currently
+! Yao swap nn and nh4 entries so the order follows correct component indicies
+!  (... no3, nano3, nh4)
 INTEGER, PARAMETER :: item_aerosol_load_cmip6(ncp_max+1) = [                   &
   stashcode_so4_total_load, stashcode_bc_total_load,                           &
   stashcode_oc_total_load,  stashcode_ss_total_load,                           &
   stashcode_du_total_load,  -1,                                                &
-  stashcode_no3_total_load, stashcode_nh4_total_load,                          &
-  stashcode_nn_total_load, stashcode_mp_total_load,                            &
+  stashcode_no3_total_load, stashcode_nn_total_load,                           &
+  stashcode_nh4_total_load, stashcode_mp_total_load,                           &
   stashcode_h2o_total_load  ]
 
 INTEGER :: n_soluble      ! No of soluble modes
