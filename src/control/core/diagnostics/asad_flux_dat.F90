@@ -8833,13 +8833,13 @@ asad_flux_defn('RXN',50452,'B',.FALSE.,0,4,                                    &
 ['MeSCH2OO  ','H2O       ','          ','          ']),                        &
 asad_flux_defn('RXN',50453,'B',.FALSE.,0,4,                                    &
 ['DMS       ','NO3       '],                                                   &
-['MeSCH2OO  ','HNO3      ','          ','          ']),                        &
+['MeSCH2OO  ','HONO2     ','          ','          ']),                        &
 asad_flux_defn('RXN',50454,'B',.FALSE.,0,4,                                    &
 ['MeSH      ','OH        '],                                                   &
 ['MeS       ','H2O       ','          ','          ']),                        &
 asad_flux_defn('RXN',50455,'B',.FALSE.,0,4,                                    &
 ['MeSH      ','NO3       '],                                                   &
-['MeS       ','HNO3      ','          ','          ']),                        &
+['MeS       ','HONO2     ','          ','          ']),                        &
 asad_flux_defn('RXN',50456,'B',.FALSE.,0,5,                                    &
 ['HPMTF     ','OH        '],                                                   &
 ['HOOCH2S   ','CO        ','H2O       ','          ']),                        &
