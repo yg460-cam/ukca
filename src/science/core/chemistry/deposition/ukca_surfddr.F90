@@ -670,7 +670,7 @@ IF (first) THEN
         ELSE
           rsurf(:,n)=r_null_tile(:)
         END IF
-      CASE ('H2SO4     ')
+      CASE ('H2SO4     ','MSA       ')
         IF (l_fix_improve_drydep) THEN
           rsurf(:,n)= [  84.9,  83.8, 131.9, 120.0, 124.4,                     &
                          128.5, 138.6, 160.4, 194.2 ]
@@ -877,7 +877,7 @@ IF (first) THEN
         ELSE
           rsurf(:,n)=r_null_tile(:)
         END IF
-      CASE ('H2SO4     ')
+      CASE ('H2SO4     ','MSA       ')
         IF (l_fix_improve_drydep) THEN
           rsurf(1:6,n)=[ 94.8, 80.0, 80.0, 83.9, 83.7, 131.9 ]
         ELSE
@@ -1039,7 +1039,7 @@ IF (first) THEN
         IF (l_fix_improve_drydep) THEN
           rsurf(7:13,n)=[ 12.0,59.1,65.4,12.8,13.9,16.0,19.4 ]
         END IF
-      CASE ('H2SO4     ')
+      CASE ('H2SO4     ','MSA       ')
         IF (l_fix_improve_drydep) THEN
           rsurf(7:13,n)=[ 120.0, 118.1, 130.7, 128.5, 138.6, 160.4, 194.2 ]
         END IF
@@ -1144,7 +1144,7 @@ IF (first) THEN
           rsurf(7:17,n)=[ 13.2,13.2,12.0,12.0,12.0,                            &
                            59.1,65.4,12.8,13.9,16.0,19.4 ]
         END IF
-      CASE ('H2SO4     ')
+      CASE ('H2SO4     ','MSA       ')
         IF (l_fix_improve_drydep) THEN
           rsurf(7:17,n)=[ 131.9, 131.9, 120.0, 120.0, 120.0,                   &
                            118.1, 130.7, 128.5, 138.6, 160.4, 194.2 ]
@@ -1243,7 +1243,7 @@ IF (first) THEN
           rsurf(18:27,n)=[ 19.4,19.4,19.4,19.4,19.4,                           &
                             19.4,19.4,19.4,19.4,19.4 ]
         END IF
-      CASE ('H2SO4     ')
+      CASE ('H2SO4     ','MSA       ')
         IF (l_fix_improve_drydep) THEN
           rsurf(18:27,n)=[ 194.2, 194.2, 194.2, 194.2, 194.2,                  &
                             194.2, 194.2, 194.2, 194.2, 194.2 ]

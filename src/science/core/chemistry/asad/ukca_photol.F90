@@ -40,6 +40,8 @@ CONTAINS
 SUBROUTINE ukca_photol(prt,n_points)
 
 USE asad_mod,        ONLY:  rk, nprkx, jppj
+USE ukca_chem_defs_mod, ONLY: ratj_defs
+USE ukca_config_specification_mod, ONLY: ukca_config
 USE parkind1, ONLY: jprb, jpim
 USE yomhook, ONLY: lhook, dr_hook
 IMPLICIT NONE
@@ -52,6 +54,8 @@ REAL, INTENT(IN) :: prt(n_points,jppj)  ! Photolysis rates
 
 INTEGER :: jl                           ! Loop variable
 INTEGER :: jr                           ! Loop variable
+INTEGER, SAVE :: ij159 = 0              ! Index for J159 HPMTF photolysis in jppj
+LOGICAL, SAVE :: l_find_ij159 = .TRUE.  ! True until J159 index is found once
 
 INTEGER(KIND=jpim), PARAMETER :: zhook_in  = 0
 INTEGER(KIND=jpim), PARAMETER :: zhook_out = 1
@@ -61,11 +65,26 @@ CHARACTER(LEN=*), PARAMETER :: RoutineName='UKCA_PHOTOL'
 
 IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName,zhook_in,zhook_handle)
 
+IF (l_find_ij159) THEN
+  DO jr = 1, jppj
+    IF (ratj_defs(jr)%fname == 'jhpmtf    ') THEN
+      ij159 = jr
+      EXIT
+    END IF
+  END DO
+  l_find_ij159 = .FALSE.
+END IF
+
 DO jl = 1, n_points
   DO jr = 1, jppj
     rk(jl,nprkx(jr)) = prt(jl,jr)
   END DO
 END DO
+
+IF (ij159 /= 0 .AND. ukca_config%l_ukca_scale_j159_HPMTF) THEN
+  rk(1:n_points,nprkx(ij159)) = rk(1:n_points,nprkx(ij159)) *                    &
+                                ukca_config%j159_HPMTF_scaling
+END IF
 
 IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName,zhook_out,zhook_handle)
 RETURN

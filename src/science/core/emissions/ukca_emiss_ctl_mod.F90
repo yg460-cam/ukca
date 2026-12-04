@@ -1157,6 +1157,33 @@ IF (ukca_config%l_ukca_scale_ppe) THEN
   END DO
 END IF
 
+! DMS NetCDF emissions scaling
+IF (ukca_config%l_ukca_scale_dms_ems) THEN
+  DO l=1,num_em_flds
+    IF (emissions(l)%tracer_name == 'DMS       ' .AND.                         &
+        emissions(l)%l_update) THEN
+      ! Apply scaling to all levels (handles both 2D and 3D emissions)
+      DO ilev = 1, SIZE(emissions(l)%values, DIM=3)
+        emissions(l)%values(:,:,ilev) = emissions(l)%values(:,:,ilev) *          &
+                                       ukca_config%dms_ems_scaling
+      END DO
+    END IF
+  END DO
+END IF
+
+! MeSH NetCDF emissions scaling
+IF (ukca_config%l_ukca_scale_mesh_ems) THEN
+  DO l=1,num_em_flds
+    IF (emissions(l)%tracer_name == 'MeSH      ' .AND.                         &
+        emissions(l)%l_update) THEN
+      ! Apply scaling to all levels (handles both 2D and 3D emissions)
+      DO ilev = 1, SIZE(emissions(l)%values, DIM=3)
+        emissions(l)%values(:,:,ilev) = emissions(l)%values(:,:,ilev) *          &
+                                       ukca_config%mesh_ems_scaling
+      END DO
+    END IF
+  END DO
+END IF
 
 ! ----------------------------------------------------------------------
 ! Inject emissions and do tracer mixing

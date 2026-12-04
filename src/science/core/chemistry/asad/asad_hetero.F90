@@ -378,6 +378,9 @@ END IF
 IF (ukca_config%l_ukca_st_hpmtf_a) THEN
   ! HPMTF heterogenous uptake (aerosol)
   rk(:,ihpmtf_h) = rc_het(:,3)
+  IF (ukca_config%l_ukca_scale_h019_HPMTFaer) THEN
+    rk(:,ihpmtf_h) = rk(:,ihpmtf_h) * ukca_config%h019_HPMTFaer_scaling
+  END IF
   
   ! HPMTF aqueous uptake (cloud)
   ! Convert molecular weight from g/mol to kg/mol
@@ -427,6 +430,11 @@ IF (ukca_config%l_ukca_st_hpmtf_a) THEN
   ELSE WHERE
     rk(:,ihpmtf_aq) = 0.0
   END WHERE
+  IF (ukca_config%l_ukca_scale_h020_HPMTFcld) THEN
+    WHERE (cld_l(:) > qcl_min .AND. cdnc(:) > 0.0)
+      rk(:,ihpmtf_aq) = rk(:,ihpmtf_aq) * ukca_config%h020_HPMTFcld_scaling
+    END WHERE
+  END IF
 
 ELSE
   IF (ihpmtf_h > 0) rk(:,ihpmtf_h) = 0.0

@@ -203,7 +203,8 @@ USE asad_chem_flux_diags,   ONLY:                                              &
     calculate_tendency,         L_asad_use_chem_diags,                         &
     L_asad_use_STE,             L_asad_use_tendency,                           &
     L_asad_use_mass_diagnostic, L_asad_use_output_tracer,                      &
-    L_asad_use_trop_mask,       asad_tropospheric_mask
+    L_asad_use_trop_mask,       asad_tropospheric_mask,                        &
+    calculate_cond,             L_asad_use_cond
 
 USE ukca_diags_output_ctl_mod, ONLY: ukca_diags_output_ctl
 USE asad_diags_output_ctl_mod, ONLY: asad_diags_output_ctl
@@ -2649,6 +2650,13 @@ IF (do_aerosol) THEN
   !!!! hence the subrange 1:model_levels is specified. This relates to a
   !!!! bug controlled by the temporary logical l_fix_ukca_cloud_frac and can be
   !!!! removed once the bug fix is no longer conditional on this logical
+  ! Store MSA tracer before aerosol step for condensation flux diagnostic
+  l_store_value = .TRUE.
+  IF (L_asad_use_chem_diags .AND. L_asad_use_cond)                             &
+    CALL asad_tendency_ste(row_length, rows, model_levels, n_chem_tracers,     &
+         all_tracers(:,:,:,1:n_chem_tracers), totnodens, grid_volume,          &
+         REAL(ukca_config%chem_timestep), calculate_cond, l_store_value, ierr)
+
   !!! Yao add delhpmtf_wet_aq, delhpmtf_het_aer to ukca_aero_ctl()
   !!! Yao add L_stratosphere to ukca_aero_ctl()
   CALL ukca_aero_ctl(i_month, i_day_number, i_hour,                            &
@@ -2695,6 +2703,13 @@ IF (do_aerosol) THEN
        nseg, nbox_s, ncol_s, lbase, stride_seg,                                &
        L_stratosphere                                                          &
        )
+
+  ! Compute MSA condensation flux diagnostic from aerosol-step tracer change
+  l_store_value = .FALSE.
+  IF (L_asad_use_chem_diags .AND. L_asad_use_cond)                             &
+    CALL asad_tendency_ste(row_length, rows, model_levels, n_chem_tracers,     &
+         all_tracers(:,:,:,1:n_chem_tracers), totnodens, grid_volume,          &
+         REAL(ukca_config%chem_timestep), calculate_cond, l_store_value, ierr)
 
 #if !defined(LFRIC)
   !If autotuning is active, decide what to do with the

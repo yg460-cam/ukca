@@ -110,6 +110,9 @@ INTEGER, SAVE :: imeoo2b   = 0
 INTEGER, SAVE :: imeooho2a = 0
 INTEGER, SAVE :: imeooho2b = 0
 INTEGER, SAVE :: idmsoh = 0
+INTEGER, SAVE :: ib772 = 0
+INTEGER, SAVE :: ib767 = 0
+INTEGER, SAVE :: ib754 = 0
 INTEGER, SAVE :: iso3h2o = 0
 INTEGER, SAVE :: ics2oh = 0
 INTEGER, SAVE :: ih2o = 0
@@ -319,6 +322,39 @@ IF (first_pass) THEN
     ELSE
       idmsoh = 0
     END IF
+
+    ! B772: MeSO2O2 + RO2 -> MSA
+    IF (ukca_config%l_ukca_strattrop .AND. ukca_config%l_ukca_st_dms_mesh) THEN
+      r1 = 'MeSO2O2   '
+      r2 = 'RO2       '
+      prods(:) = '          '
+      prods(1) = 'MSA       '
+      ib772 = asad_findreaction( r1, r2, prods, 1, spb, nbrkx,                   &
+                                 jpbk+1, jpspb )
+
+      ! B767: MeSO2 + O2 -> MeSO2O2
+      r1 = 'MeSO2     '
+      r2 = 'O2        '
+      prods(:) = '          '
+      prods(1) = 'MeSO2O2   '
+      ib767 = asad_findreaction( r1, r2, prods, 1, spb, nbrkx,                   &
+                                 jpbk+1, jpspb )
+
+      ! B754: HPMTF + OH -> HOOCH2S + CO + H2O
+      r1 = 'HPMTF     '
+      r2 = 'OH        '
+      prods(:) = '          '
+      prods(1) = 'HOOCH2S   '
+      prods(2) = 'CO        '
+      prods(3) = 'H2O       '
+      ib754 = asad_findreaction( r1, r2, prods, 3, spb, nbrkx,                   &
+                                 jpbk+1, jpspb )
+    ELSE
+      ib772 = 0
+      ib767 = 0
+      ib754 = 0
+    END IF
+
     ! do not check when chemistry version >=121 as this is covered in
     ! a termolecular reaction
     IF (ukca_config%l_ukca_chem_aero .AND.                                     &
@@ -465,6 +501,21 @@ IF ( idmsoh /= 0) THEN
   alpha(:) = 1.106e-31*tmp_out(1:n_points)* tnd(1:n_points)
   rk(1:n_points,idmsoh) = rk(1:n_points,idmsoh)*                               &
                           alpha(:)/(1.0 + alpha(:))
+END IF
+
+IF (ib772 /= 0 .AND. ukca_config%l_ukca_scale_b772_MeSO2O2) THEN
+  rk(1:n_points,ib772) = rk(1:n_points,ib772) *                                 &
+                         ukca_config%b772_MeSO2O2_scaling
+END IF
+
+IF (ib767 /= 0 .AND. ukca_config%l_ukca_scale_b767_MeSO2) THEN
+  rk(1:n_points,ib767) = rk(1:n_points,ib767) *                                  &
+                         ukca_config%b767_MeSO2_scaling
+END IF
+
+IF (ib754 /= 0 .AND. ukca_config%l_ukca_scale_b754_HPMTF) THEN
+  rk(1:n_points,ib754) = rk(1:n_points,ib754) *                                  &
+                         ukca_config%b754_HPMTF_scaling
 END IF
 
 !       3. Temperature-Dependent branching ratios

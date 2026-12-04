@@ -32,6 +32,8 @@
 !            DEP for deposition
 !            EMS for emission
 !            NET for a tendency of a particular species
+!            CON for condensation flux of a species onto aerosol (Yao)
+!                computed as tracer change across the GLOMAP aerosol step
 !            STE for the Strat-Trop exchange across the 2PVU+380K Tropopause
 !                for a particular speices
 !            MAS for the mass of air per gridcell
@@ -52,6 +54,7 @@
 !                        S = 3D SO2   emissions  3D
 !                                            (only available if have SO2 tracer)
 !            IF TP==NET  X = not used
+!            IF TP==CON  X = not used (Yao)
 !            IF TP==STE  X = not used
 !            IF TP==MAS  X = not used
 !            IF TP==PSC  1/2 3D
@@ -8551,7 +8554,7 @@ asad_flux_defn('RXN',50149,'B',.FALSE.,0,3,                                    &
 ['Sec_Org   ','          ','          ','          ']),                        &
 asad_flux_defn('RXN',50150,'T',.FALSE.,0,4,                                    &
 ['SO2       ','OH        '],                                                   &
-['HO2       ','SO3       ','          ','          ']),                        &
+['SO3       ','HO2       ','          ','          ']),                        &
 asad_flux_defn('RXN',50151,'H',.FALSE.,0,3,                                    &
 ['SO2       ','H2O2      '],                                                   &
 ['NULL0     ','          ','          ','          ']),                        &
@@ -8769,7 +8772,7 @@ asad_flux_defn('DEP',50155,'W',.TRUE.,0,1,                                     &
 ! Yao update additional Strat-Trop marine S chemistry for
 ! i_ukca_chem_version=121
 TYPE(asad_flux_defn), PARAMETER, PUBLIC ::                                     &
-                         new_marines_aerochem(41) = [                          &
+                         new_marines_aerochem(46) = [                          &
 asad_flux_defn('RXN',50144,'B',.FALSE.,0,4,                                    &
 ['CS2       ','OH        '],                                                   &
 ['COS       ','SO2       ','          ','          ']),                        &
@@ -8790,7 +8793,7 @@ asad_flux_defn('RXN',50149,'B',.FALSE.,0,3,                                    &
 ['Sec_Org   ','          ','          ','          ']),                        &
 asad_flux_defn('RXN',50150,'T',.FALSE.,0,4,                                    &
 ['SO2       ','OH        '],                                                   &
-['HO2       ','SO3       ','          ','          ']),                        &
+['SO3       ','HO2       ','          ','          ']),                        &
 asad_flux_defn('RXN',50151,'H',.FALSE.,0,3,                                    &
 ['SO2       ','H2O2      '],                                                   &
 ['NULL0     ','          ','          ','          ']),                        &
@@ -8880,29 +8883,44 @@ asad_flux_defn('RXN',50465,'B',.FALSE.,0,5,                                    &
 asad_flux_defn('RXN',50466,'B',.FALSE.,0,4,                                    &
 ['MeSCH2OO  ','RO2       '],                                                   &
 ['MeS       ','HCHO      ','          ','          ']),                        &
+asad_flux_defn('RXN',50467,'B',.FALSE.,0,3,                                    &
+['MeSO2O2   ','RO2       '],                                                   &
+['MSA       ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50468,'B',.FALSE.,0,3,                                    &
+['MeSO2     ','O2        '],                                                   &
+['MeSO2O2   ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50469,'T',.FALSE.,0,4,                                    &
+['MeSO2     ','          '],                                                   &
+['MeOO       ','SO2      ','          ','          ']),                        &
 !Yao add CH3SO3 related reactions
-asad_flux_defn('RXN',50467,'B',.FALSE.,0,4,                                    &
+asad_flux_defn('RXN',50470,'B',.FALSE.,0,4,                                    &
 ['MeSO2O2   ','HO2       '],                                                   &
 ['MeSO3     ','OH        ','          ','          ']),                        &
-asad_flux_defn('RXN',50468,'B',.FALSE.,0,4,                                    &
+asad_flux_defn('RXN',50471,'B',.FALSE.,0,4,                                    &
 ['MeSO2O2   ','NO        '],                                                   &
 ['MeSO3     ','NO2       ','          ','          ']),                        &
-asad_flux_defn('RXN',50469,'B',.FALSE.,0,3,                                    &
+asad_flux_defn('RXN',50472,'B',.FALSE.,0,3,                                    &
 ['MeSO2O2   ','RO2       '],                                                   &
 ['MeSO3     ','          ','          ','          ']),                        &
-asad_flux_defn('RXN',50470,'B',.FALSE.,0,4,                                    &
+asad_flux_defn('RXN',50473,'B',.FALSE.,0,4,                                    &
 ['MeSO3     ','DMS       '],                                                   &
 ['MSA       ','MeSCH2OO  ','          ','          ']),                        &
-asad_flux_defn('RXN',50471,'B',.FALSE.,0,4,                                    &
+asad_flux_defn('RXN',50474,'B',.FALSE.,0,4,                                    &
 ['MeSO3     ','MeSH      '],                                                   &
 ['MSA       ','MeS       ','          ','          ']),                        &
 !num_species=2(reactants, including blank slots)+number_of_non-blank_products
-asad_flux_defn('RXN',50472,'B',.FALSE.,0,4,                                    &
+asad_flux_defn('RXN',50475,'B',.FALSE.,0,4,                                    &
 ['MeSO3     ','          '],                                                   &
 ['MeOO      ','SO3       ','          ','          ']),                        &
-asad_flux_defn('RXN',50473,'B',.FALSE.,0,4,                                    &
+asad_flux_defn('RXN',50476,'B',.FALSE.,0,4,                                    &
 ['MSA       ','OH        '],                                                   &
-['MeSO3     ','H2O       ','          ','          '])                         &
+['MeSO3     ','H2O       ','          ','          ']),                        &
+asad_flux_defn('DEP',50477,'D',.TRUE.,0,1,                                     &
+['MSA       ','          '],                                                   &
+['          ','          ','          ','          ']),                        &
+asad_flux_defn('RXN',50479,'B',.FALSE.,0,4,                                    &
+['MeSO2O2   ','HO2       '],                                                   &
+['MSA       ','O3        ','          ','          '])                         &
 ]
 
 ! Yao add extra het chem fluxes for both troposphere and stratosphere
@@ -8931,6 +8949,13 @@ asad_flux_defn('RXN',50994,'H',.FALSE.,0,3,                                    &
 ['H2O2      ','          ','          ','          '])                         &
 ]
 
+
+! MSA condensation flux diagnostic (CON type, section 50 item 478)
+TYPE(asad_flux_defn), PARAMETER, PUBLIC :: msa_cond_diag(1) = [                &
+asad_flux_defn('CON',50478,'X',.FALSE.,0,1,                                    &
+['MSA       ','          '],                                                   &
+['          ','          ','          ','          '])                         &
+]
 
 PUBLIC :: asad_load_default_fluxes
 
@@ -9019,6 +9044,7 @@ TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_ch4_drydep(:)
 TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_ch4_ste(:)
 TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_new_marines_aerochem(:) !Yao
 TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_het_chem_strattrop(:) !Yao
+TYPE(asad_flux_defn), ALLOCATABLE, SAVE :: aa_msa_cond_diag(:)      !Yao
 
 INTEGER :: p1                   ! start position in asad_chemical_fluxes array
 INTEGER :: p2                   ! end position in asad_chemical_fluxes array
@@ -9197,8 +9223,12 @@ IF (ukca_config%l_ukca_strattrop) THEN
   IF (ukca_config%l_ukca_chem_aero) THEN
     IF (ukca_config%i_ukca_chem_version >= ichem_version_121) THEN
       IF (ukca_config%l_ukca_st_dms_mesh) THEN
-      ALLOCATE(aa_new_marines_aerochem(SIZE(new_marines_aerochem)))
-      aa_new_marines_aerochem = new_marines_aerochem
+        ALLOCATE(aa_new_marines_aerochem(SIZE(new_marines_aerochem)))
+        aa_new_marines_aerochem = new_marines_aerochem
+        IF (ukca_config%l_ukca_st_msa_cond) THEN
+          ALLOCATE(aa_msa_cond_diag(SIZE(msa_cond_diag)))
+          aa_msa_cond_diag = msa_cond_diag
+        END IF
       END IF
     END IF
   END IF
@@ -9493,6 +9523,8 @@ IF (ALLOCATED(aa_new_marines_aerochem))                                        &
    n_chemical_fluxes = n_chemical_fluxes + SIZE(aa_new_marines_aerochem)
 IF (ALLOCATED(aa_het_chem_strattrop))                                          &
    n_chemical_fluxes = n_chemical_fluxes + SIZE(aa_het_chem_strattrop)
+IF (ALLOCATED(aa_msa_cond_diag))                                               &
+   n_chemical_fluxes = n_chemical_fluxes + SIZE(aa_msa_cond_diag)
 ! Yao increment the number of chemical fluxes above
 
 ALLOCATE(asad_chemical_fluxes(n_chemical_fluxes))
@@ -9647,6 +9679,11 @@ IF (ALLOCATED(aa_het_chem_strattrop)) THEN
   asad_chemical_fluxes(p1:p2) = aa_het_chem_strattrop(:)
   p1 = p2 + 1
 END IF
+IF (ALLOCATED(aa_msa_cond_diag)) THEN
+  p2 = p1 + SIZE(aa_msa_cond_diag) - 1
+  asad_chemical_fluxes(p1:p2) = aa_msa_cond_diag(:)
+  p1 = p2 + 1
+END IF
 
 IF (p2 /= n_chemical_fluxes) THEN
   cmessage = ' n_chemical_fluxes and p2 are different'
@@ -9700,6 +9737,7 @@ IF (printstatus > PrStatus_Normal) THEN
 END IF
 
 ! Deallocate the generic arrays
+IF (ALLOCATED(aa_msa_cond_diag))         DEALLOCATE(aa_msa_cond_diag)
 IF (ALLOCATED(aa_het_chem_strattrop))    DEALLOCATE(aa_het_chem_strattrop)
 IF (ALLOCATED(aa_new_marines_aerochem))  DEALLOCATE(aa_new_marines_aerochem)
 IF (ALLOCATED(aa_ch4_ste))               DEALLOCATE(aa_ch4_ste)

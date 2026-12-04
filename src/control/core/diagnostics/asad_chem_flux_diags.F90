@@ -76,6 +76,7 @@ PUBLIC :: L_asad_use_rxn_rates
 PUBLIC :: L_asad_use_wetdep
 PUBLIC :: L_asad_use_drydep
 PUBLIC :: L_asad_use_tendency
+PUBLIC :: L_asad_use_cond
 PUBLIC :: L_asad_use_mass_diagnostic
 PUBLIC :: L_asad_use_psc_diagnostic
 PUBLIC :: L_asad_use_trop_mask
@@ -90,6 +91,7 @@ PUBLIC :: total_N_2D
 PUBLIC :: volcanic_emissions
 PUBLIC :: so2_emchar
 PUBLIC :: calculate_tendency
+PUBLIC :: calculate_cond
 PUBLIC :: calculate_STE
 ! public routines
 PUBLIC :: asad_chemical_diagnostics
@@ -173,6 +175,7 @@ LOGICAL, SAVE :: L_asad_use_rxn_rates=.FALSE.
 LOGICAL, SAVE :: L_asad_use_wetdep=.FALSE.    ! For wet deposition
 LOGICAL, SAVE :: L_asad_use_drydep=.FALSE.    ! For dry deposition
 LOGICAL, SAVE :: L_asad_use_tendency=.FALSE.  ! For tendency
+LOGICAL, SAVE :: L_asad_use_cond=.FALSE.      ! For condensation flux
 LOGICAL, SAVE :: L_asad_use_STE=.FALSE.       ! For strat-trop exchange
 
 ! For air mass diagnostic
@@ -200,6 +203,7 @@ CHARACTER(LEN=3), PARAMETER :: cdrxn='RXN'  ! chars for reaction
 CHARACTER(LEN=3), PARAMETER :: cddep='DEP'  ! chars for deposition
 CHARACTER(LEN=3), PARAMETER :: cdems='EMS'  ! chars for emission
 CHARACTER(LEN=3), PARAMETER :: cdnet='NET'  ! chars for tendency
+CHARACTER(LEN=3), PARAMETER :: cdcnd='CON'  ! chars for condensation
 CHARACTER(LEN=3), PARAMETER :: cdste='STE'  ! chars for strattrop exchange
 CHARACTER(LEN=3), PARAMETER :: cdmas='MAS'  ! chars for air mass
 CHARACTER(LEN=3), PARAMETER :: cdpsc='PSC'  ! chars for polar strat cloud
@@ -220,6 +224,7 @@ CHARACTER(LEN=1), PARAMETER :: cdpsc_typ1='1' ! char for PSC type 1
 CHARACTER(LEN=1), PARAMETER :: cdpsc_typ2='2' ! char for PSC type 2
 CHARACTER(LEN=1), PARAMETER :: so2_emchar='S' !    "         "
 CHARACTER(LEN=3), PARAMETER :: calculate_tendency=cdnet
+CHARACTER(LEN=3), PARAMETER :: calculate_cond=cdcnd
 CHARACTER(LEN=3), PARAMETER :: calculate_STE=cdste
 CHARACTER(LEN=3), PARAMETER :: cdrte='RTE'
 CHARACTER(LEN=3), PARAMETER :: cdlgt='LGT'
@@ -650,7 +655,7 @@ DO istash=1,n_asad_diags
           asad_chemdiags(jdiag)%products(i) =                                  &
             TRIM(ADJUSTL(asad_chemical_fluxes(j)%products(i)))
         END DO
-      CASE (cddep,cdems,cdnet,cdste,cdout)
+      CASE (cddep,cdems,cdnet,cdcnd,cdste,cdout)
         ! only one species in this case
         asad_chemdiags(jdiag)%species =                                        &
           TRIM(ADJUSTL(asad_chemical_fluxes(j)%reactants(1)))
@@ -751,6 +756,10 @@ DO istash=1,n_asad_diags
         asad_chemdiags(jdiag)%can_deallocate = .TRUE.
         ! tendency
         L_asad_use_tendency = .TRUE.
+      CASE (cdcnd)
+        ! condensation flux: only on aerosol timesteps
+        asad_chemdiags(jdiag)%can_deallocate = .TRUE.
+        L_asad_use_cond = .TRUE.
       CASE (cdste)
         ! STE on all timesteps, and cannot be
         ! deallocated at any time
@@ -916,6 +925,8 @@ IF (PrintStatus == Prstatus_Diag) THEN
   WRITE(umMessage,'(A,L1)') 'L_asad_use_drydep          = ',L_asad_use_drydep
   CALL umPrint(umMessage,src=RoutineName)
   WRITE(umMessage,'(A,L1)') 'L_asad_use_tendency        = ',L_asad_use_tendency
+  CALL umPrint(umMessage,src=RoutineName)
+  WRITE(umMessage,'(A,L1)') 'L_asad_use_cond            = ',L_asad_use_cond
   CALL umPrint(umMessage,src=RoutineName)
   WRITE(umMessage,'(A,L1)') 'L_asad_use_mass_diagnostic = ',                   &
                             L_asad_use_mass_diagnostic
@@ -2014,6 +2025,7 @@ INTEGER, INTENT(OUT) :: ierr            ! error code
 INTEGER :: l,m                    ! counters
 
 LOGICAL, SAVE :: firstcall_tendency=.TRUE.
+LOGICAL, SAVE :: firstcall_cond=.TRUE.
 LOGICAL, SAVE :: firstcall_STE=.TRUE.
 
 INTEGER(KIND=jpim), PARAMETER :: zhook_in  = 0
@@ -2028,13 +2040,13 @@ IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName,zhook_in,zhook_handle)
 ierr = 1
 
 ! set up location and molecular mass from c_species array
-IF (firstcall_tendency .OR. firstcall_STE) THEN
+IF (firstcall_tendency .OR. firstcall_cond .OR. firstcall_STE) THEN
 
   DO m=1,n_chem_tracers
     DO l=1,n_chemdiags
       IF (which_diagnostic /= asad_chemdiags(l)%diag_type) CYCLE
       SELECT CASE (asad_chemdiags(l)%diag_type)
-      CASE (cdnet,cdste)
+      CASE (cdnet,cdcnd,cdste)
         IF (advt(m) == asad_chemdiags(l)%species) THEN
           asad_chemdiags(l)%location = m
           asad_chemdiags(l)%molecular_mass = c_species(m)*m_air
@@ -2047,16 +2059,18 @@ IF (firstcall_tendency .OR. firstcall_STE) THEN
   SELECT CASE (which_diagnostic)
   CASE (cdnet)
     firstcall_tendency=.FALSE.
+  CASE (cdcnd)
+    firstcall_cond=.FALSE.
   CASE (cdste)
     firstcall_STE=.FALSE.
   END SELECT
-END IF         ! firstcall_tendency .OR. firstcall_STE
+END IF         ! firstcall_tendency .OR. firstcall_cond .OR. firstcall_STE
 
-! calculate tendency/STE
+! calculate tendency/condensation flux/STE
 DO l=1,n_chemdiags
   IF (which_diagnostic /= asad_chemdiags(l)%diag_type) CYCLE
   SELECT CASE (asad_chemdiags(l)%diag_type)
-  CASE (cdnet,cdste)
+  CASE (cdnet,cdcnd,cdste)
     IF (L_store_value) THEN         ! store value in %throughput
       ! Volume calculation method, converts to mol
       asad_chemdiags(l)%throughput(:,:,:) =                                    &
@@ -2075,6 +2089,10 @@ DO l=1,n_chemdiags
                    /(avogadro *asad_chemdiags(l)%c_vmr_to_mmr))                &
                    -asad_chemdiags(l)%throughput(:,:,:))                       &
                    /timestep
+      ! For condensation: gas-phase loss gives negative difference; report as positive flux
+      IF (asad_chemdiags(l)%diag_type == cdcnd) THEN
+        asad_chemdiags(l)%throughput(:,:,:) = -asad_chemdiags(l)%throughput(:,:,:)
+      END IF
       ! Mask out stratospheric values if requested
       IF (asad_chemdiags(l)%tropospheric_mask) THEN
         WHERE (L_stratosphere)

@@ -104,7 +104,7 @@ USE ukca_mode_verbose_mod, ONLY: verbose => glob_verbose
 USE ukca_mode_check_artefacts_mod, ONLY:                                       &
                             ukca_mode_check_artefacts
 USE ukca_cspecies,    ONLY: n_h2so4,n_h2o2,n_so2,n_o3,n_sec_org, n_sec_org_i,  &
-                            n_hono2,n_nh3
+                            n_hono2,n_nh3,n_msa
 USE ukca_mode_diags_mod,  ONLY: l_ukca_cmip6_diags,                            &
                             l_ukca_pm_diags, mdwat_diag,                       &
                             wetdp_diag
@@ -124,7 +124,7 @@ USE ukca_ntp_mod,     ONLY: ntp_type, dim_ntp, name2ntpindex
 
 USE ukca_setup_indices, ONLY: ntraer, nbudaer, mh2o2f, mh2so4,                 &
                               mm_gas, mox, msec_org, msec_orgi, msotwo,        &
-                              mhno3, mnh3, nadvg, nchemg, ichem,               &
+                              mhno3, mnh3, mmsa, nadvg, nchemg, ichem,         &
                               nmasagedsuintr52, nmasagedbcintr52,              &
                               nmasagedocintr52, nmasagedsointr52,              &
                               nmasagedduintr63, nmasagedduintr74,              &
@@ -1333,9 +1333,9 @@ END IF
 !$OMP mass, mdtmin, mdwat_diag, mfrac_0, mh2o2f, mh2so4, mlo,                  &
 !$OMP mm, mm_da, mm_gas, mmid, mmr_index,                                      &
 !$OMP mode, mode_diags, model_levels, modesol, mox,                            &
-!$OMP msec_org, msec_orgi, msotwo,                                             &
+!$OMP msec_org, msec_orgi, msotwo, mmsa,                                       &
 !$OMP n_h2o2, n_h2so4, n_merge_3d, n_o3, n_sec_org, n_sec_org_i, n_so2,        &
-!$OMP n_hono2, n_nh3, mhno3, mnh3,                                             &
+!$OMP n_hono2, n_nh3, mhno3, mnh3, n_msa,                                      &
 !$OMP nadvg, nbadmdt_3d, nbox, nbox_s, nbudaer, nchemg, ichem, ncol_s, ncp,    &
 !$OMP nmasddepsunucsol, nmasddepsuaitsol, nmasddepsuaccsol, nmasddepsucorsol,  &
 !$OMP nmasddepssaccsol, nmasddepsscorsol, nmasddepbcaitsol, nmasddepbcaccsol,  &
@@ -1761,6 +1761,14 @@ DO ik = 1, nseg
         seg_s0_dot_condensable(i_start + jl) = 0.0
       END DO
     END IF
+
+    ! MSA chemical tendency is handled by UKCA_CHEMISTRY_CTL; set to 0 here
+    IF (ukca_config%l_ukca_st_msa_cond .AND. mmsa > 0) THEN
+      i_start = nbs * (mmsa - 1)
+      DO jl = 1, nbs
+        seg_s0_dot_condensable(i_start + jl) = 0.0
+      END DO
+    END IF
     !
   END IF      ! dryox_in_aer
   ! Set H2O2, O3 and SO2 for aqueous oxidation
@@ -1847,6 +1855,17 @@ DO ik = 1, nseg
     i_start = nbs * (msec_orgi - 1)
     DO jl = 1, nbs
       seg_s0(i_start + jl) = seg_sm(jl) * (mm_da / mm_gas(msec_orgi)) *        &
+                             seg_v1d_tmp(jl)
+    END DO
+  END IF
+
+  ! .. MSA tracer mmr in kg[MSA]/kg[dryair] (only when condensation is active)
+  IF (ukca_config%l_ukca_st_msa_cond .AND. mmsa > 0 .AND. n_msa > 0) THEN
+    CALL extract_seg(lb, ncs, nbs, stride_s, model_levels,                     &
+                     all_tracers(1, 1, 1, n_msa), seg_v1d_tmp(1))
+    i_start = nbs * (mmsa - 1)
+    DO jl = 1, nbs
+      seg_s0(i_start + jl) = seg_sm(jl) * (mm_da / mm_gas(mmsa)) *            &
                              seg_v1d_tmp(jl)
     END DO
   END IF
@@ -2271,6 +2290,17 @@ DO ik = 1, nseg
     CALL insert_seg(lb, ncs, nbs, stride_s, model_levels,                      &
                     seg_v1d_tmp(1:nbs),                                        &
                     all_tracers(1, 1, 1, n_sec_org_i))
+  END IF
+
+  ! .. update gas phase MSA mmr following condensation
+  IF (ukca_config%l_ukca_st_msa_cond .AND. mmsa > 0 .AND. n_msa > 0) THEN
+    i_start = nbs * (mmsa - 1)
+    DO jl = 1, nbs
+      seg_v1d_tmp(jl) = (seg_s0(i_start + jl) / seg_sm(jl)) *                  &
+                        (mm_gas(mmsa) / mm_da)
+    END DO
+    CALL insert_seg(lb, ncs, nbs, stride_s, model_levels,                      &
+                    seg_v1d_tmp(1:nbs), all_tracers(1, 1, 1, n_msa))
   END IF
 
   IF (mhno3   > 0) THEN

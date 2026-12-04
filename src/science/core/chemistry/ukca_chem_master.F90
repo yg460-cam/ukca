@@ -107,7 +107,7 @@ INTEGER, PARAMETER :: hf = 4096   ! Yao add HPMTF aerosol&cloud uptake(ST+Aeroso
 ! Define size of master chemistry
 INTEGER, PARAMETER :: n_chch_master = 374 ! old=357 number of known species; Yao add 13 to 370 for new marine S; Yao 370+4 more for MTMP testing
 INTEGER, PARAMETER :: n_het_master  =  20 ! old=18 number of heterogeneous reactions; !Yao +2 HPMTF het+aqueous reactions
-INTEGER, PARAMETER :: n_dry_master  = 162 ! number of dry deposition reactions
+INTEGER, PARAMETER :: n_dry_master  = 163 ! number of dry deposition reactions
 INTEGER, PARAMETER :: n_wet_master  = 160 ! number of wet deposition reactions
 INTEGER, PARAMETER :: n_bimol_master = 1249 ! old=1212 number of bimolecular reactions; Yao +37 for new S chemV3
 INTEGER, PARAMETER :: n_ratj_master = 186 ! old=183 number of photolysis reactions; Yao +3 for new S chemV3
@@ -466,7 +466,7 @@ chch_t1(77,'SO2       ',1,'TR        ','          ',1,1,ti+s+st+ol+r+cs,       &
 chch_t1(78,'H2SO4     ',1,'TR        ','          ',1,0,ti+s+st+ol+r+cs,       &
                                                                  a,0,107),     &
 !  79 DD: 41,
-chch_t1(79,'MSA       ',1,'TR        ','          ',0,0,s+st+r+cs,a,0,107),    &
+chch_t1(79,'MSA       ',1,'TR        ','          ',1,0,s+st+r+cs,a,0,107),    &
 chch_t1(79,'MSA       ',1,'TR        ','          ',1,0,ti,a,0,107),           &
 !  80 DD: 42,WD: 32,
 ! No dry deposition for DMSO in R scheme.
@@ -8549,7 +8549,15 @@ depvel_t(162,'SEC_ORG_I ',                                                     &
  0.10,  0.10,  0.10,  0.10,  0.10,  0.10,                                      &
  0.10,  0.10,  0.10,  0.10,  0.10,  0.10,                                      &
  0.10,  0.10,  0.10,  0.10,  0.10,  0.10],                                     &
- st,a,0,132)                                                                   &
+ st,a,0,132),                                                                  &
+! 163 Yao add MSA dry dep using H2SO4 rates
+depvel_t(163,'MSA       ',                                                     &
+[0.50,  0.50,  0.50,  0.50,  0.50,  0.50,                                      &   
+ 0.50,  0.50,  0.50,  0.50,  0.50,  0.50,                                      &   
+ 0.50,  0.50,  0.50,  0.50,  0.50,  0.50,                                      &   
+ 0.50,  0.50,  0.50,  0.50,  0.50,  0.50,                                      &   
+ 0.50,  0.50,  0.50,  0.50,  0.50,  0.50],                                     & 
+ st,a,0,121)                                                                   &
 ]
 
 ! ----------------------------------------------------------------------

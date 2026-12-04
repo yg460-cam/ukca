@@ -138,7 +138,7 @@ SUBROUTINE ukca_conden(nbox,nchemg,nbudaer,ifuchs,idcmfp,icondiam,             &
 !--------------------------------------------------------------------
 USE ukca_constants,       ONLY: conc_eps
 
-USE ukca_config_specification_mod, ONLY: glomap_variables
+USE ukca_config_specification_mod, ONLY: glomap_variables, ukca_config
 
 USE ukca_mode_setup,      ONLY:                                                &
     nmodes,                                                                    &
@@ -155,7 +155,7 @@ USE ukca_mode_setup,      ONLY:                                                &
     mode_cor_insol,                                                            &
     mode_sup_insol
 
-USE ukca_setup_indices,   ONLY: mh2so4, msec_org, msec_orgi,                   &
+USE ukca_setup_indices,   ONLY: mh2so4, msec_org, msec_orgi, mmsa,             &
     nmascondocaccins, nmascondocaccsol, nmascondocaitins,                      &
     nmascondocaitsol, nmascondoccorins, nmascondoccorsol,                      &
     nmascondocnucsol, nmascondocinucsol, nmascondociaitsol,                    &
@@ -238,6 +238,7 @@ REAL, PARAMETER :: se_ins=1.0
 !
 REAL :: sinkarr(nbox)
 REAL :: difvol
+REAL :: msa_cond_scale_factor  ! multiplier on condensation exponent for MSA
 !
 
 INTEGER(KIND=jpim), PARAMETER :: zhook_in  = 0
@@ -325,6 +326,8 @@ DO jv=1,nchemg
           difvol = 51.96          ! values from dist_data (BIN)
         ELSE IF (jv == msec_org .OR. jv == msec_orgi) THEN
           difvol = 204.14         ! values from dist_data (BIN)
+        ELSE IF (mmsa > 0 .AND. jv == mmsa) THEN
+          difvol = 66.4           ! Fuller et al.: C+4H+S+3O for CH4SO3
         ELSE            ! trap if DIFVOL is being used w/o being defined
           ierr = 100+jv
           CALL ereport('UKCA_CONDEN',ierr,'DIFVOL remains undefined')
@@ -345,8 +348,14 @@ DO jv=1,nchemg
       END IF ! if mode is present
     END DO ! Over modes
     !
+    ! Scale the condensation coefficient for MSA if requested; scaling
+    ! enters only the exponent so delgc_cond is always bounded by gc
+    ! and the nc/sumnc mode-partitioning fractions remain correct.
+    msa_cond_scale_factor = 1.0
+    IF (ukca_config%l_ukca_scale_msa_cond .AND. mmsa > 0 .AND. jv == mmsa) &
+      msa_cond_scale_factor = ukca_config%msa_cond_scaling
     WHERE (mask1(:))                                                           &
-     delgc_cond(:,jv)=gc(:,jv)*(1.0-EXP(-sumnc(:)*dtz))
+     delgc_cond(:,jv)=gc(:,jv)*(1.0-EXP(-sumnc(:)*dtz*msa_cond_scale_factor))
 
     ! .. Update condensable cpt concentration (molecules cm^-3)
     mask2(:) = mask1(:) .AND. (delgc_cond(:,jv) > conc_eps)

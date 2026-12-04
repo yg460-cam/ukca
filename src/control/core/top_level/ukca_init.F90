@@ -60,7 +60,7 @@ USE ukca_mode_setup_interface_mod, ONLY: ukca_mode_setup_interface
 USE ukca_setup_chem_mod,   ONLY: ukca_setup_chem
 USE ukca_config_defs_mod,  ONLY: n_mode_tracers
 
-USE ukca_mode_setup,       ONLY: nmodes
+USE ukca_mode_setup,       ONLY: nmodes, cp_su
 
 USE ukca_setup_indices,    ONLY: ukca_indices_sv1,                             &
                                  ukca_indices_suss_4mode,                      &
@@ -83,7 +83,8 @@ USE ukca_setup_indices,    ONLY: ukca_indices_sv1,                             &
                                  ukca_indices_sussbcocduntnh_8mode_8cpt,       &
                                  ukca_indices_sussbcocdump_8mode,              &
                                  ukca_indices_sussbcocduntnh_8mode_8cpt_isop,  &
-                                 ukca_indices_nochem
+                                 ukca_indices_nochem,                          &
+                                 mmsa, condensable, condensable_choice, dimen
 
 USE umPrintMgr,            ONLY: umPrint, umMessage,                           &
                                  PrintStatus, PrStatus_Oper
@@ -307,6 +308,14 @@ IF (ukca_config%l_ukca_mode) THEN
                                    glomap_config%l_fix_nacl_density,           &
                                    glomap_config%l_fix_ukca_hygroscopicities,  &
                                    glomap_config%l_dust_mp_ageing )
+
+  ! Activate MSA condensation onto aerosol if requested.
+  ! This overrides the default condensable_choice(mmsa)=0 set by ukca_indices_*.
+  IF (ukca_config%l_ukca_st_msa_cond .AND. mmsa > 0) THEN
+    condensable_choice(mmsa) = cp_su   ! condense MSA into sulfate component
+    condensable(mmsa)        = .TRUE.
+    dimen(mmsa)              = 4.5e-10 ! molecular diameter (m), same as H2SO4
+  END IF
 
   ! Calculate number of aerosol tracers required for components and number
   n_reqd_tracers = 0
@@ -937,12 +946,132 @@ IF ( (ukca_config%anth_so2_ems_scaling < 0.0 .OR.                              &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
+! dms_ems_scaling - valid range 0. - 10.
+IF ( (ukca_config%dms_ems_scaling < 0.0 .OR.                                  &
+      ukca_config%dms_ems_scaling > 10.0) .AND.                               &
+     ukca_config%l_ukca_scale_dms_ems ) THEN
+  cmessage='dms_ems_scaling should be between 0.0 - 10.0'
+  errcode = 53
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! mesh_ems_scaling - valid range 0. - 10.
+IF ( (ukca_config%mesh_ems_scaling < 0.0 .OR.                                 &
+      ukca_config%mesh_ems_scaling > 10.0) .AND.                              &
+     ukca_config%l_ukca_scale_mesh_ems ) THEN
+  cmessage='mesh_ems_scaling should be between 0.0 - 10.0'
+  errcode = 54
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! b772_MeSO2O2_scaling - valid range 0. - 10.
+IF ( (ukca_config%b772_MeSO2O2_scaling < 0.0 .OR.                              &
+      ukca_config%b772_MeSO2O2_scaling > 10.0) .AND.                            &
+     ukca_config%l_ukca_scale_b772_MeSO2O2 ) THEN
+  cmessage='b772_MeSO2O2_scaling should be between 0.0 - 10.0'
+  errcode = 55
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! b767_MeSO2_scaling - valid range 0. - 10.
+IF ( (ukca_config%b767_MeSO2_scaling < 0.0 .OR.                                 &
+      ukca_config%b767_MeSO2_scaling > 10.0) .AND.                               &
+     ukca_config%l_ukca_scale_b767_MeSO2 ) THEN
+  cmessage='b767_MeSO2_scaling should be between 0.0 - 10.0'
+  errcode = 56
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! b754_HPMTF_scaling - valid range 0. - 10.
+IF ( (ukca_config%b754_HPMTF_scaling < 0.0 .OR.                                 &
+      ukca_config%b754_HPMTF_scaling > 10.0) .AND.                               &
+     ukca_config%l_ukca_scale_b754_HPMTF ) THEN
+  cmessage='b754_HPMTF_scaling should be between 0.0 - 10.0'
+  errcode = 57
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! t053_MeSO2_scaling - valid range 0. - 10.
+IF ( (ukca_config%t053_MeSO2_scaling < 0.0 .OR.                                  &
+      ukca_config%t053_MeSO2_scaling > 10.0) .AND.                                &
+     ukca_config%l_ukca_scale_t053_MeSO2 ) THEN
+  cmessage='t053_MeSO2_scaling should be between 0.0 - 10.0'
+  errcode = 58
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! t025_SO2_scaling - valid range 0. - 10.
+IF ( (ukca_config%t025_SO2_scaling < 0.0 .OR.                                    &
+      ukca_config%t025_SO2_scaling > 10.0) .AND.                                  &
+     ukca_config%l_ukca_scale_t025_SO2 ) THEN
+  cmessage='t025_SO2_scaling should be between 0.0 - 10.0'
+  errcode = 59
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! j159_HPMTF_scaling - valid range 0. - 10.
+IF ( (ukca_config%j159_HPMTF_scaling < 0.0 .OR.                                  &
+      ukca_config%j159_HPMTF_scaling > 10.0) .AND.                                &
+     ukca_config%l_ukca_scale_j159_HPMTF ) THEN
+  cmessage='j159_HPMTF_scaling should be between 0.0 - 10.0'
+  errcode = 60
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! h019_HPMTFaer_scaling - valid range 0. - 10.
+IF ( (ukca_config%h019_HPMTFaer_scaling < 0.0 .OR.                               &
+      ukca_config%h019_HPMTFaer_scaling > 10.0) .AND.                             &
+     ukca_config%l_ukca_scale_h019_HPMTFaer ) THEN
+  cmessage='h019_HPMTFaer_scaling should be between 0.0 - 10.0'
+  errcode = 61
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! msa_cond_scaling - valid range 0. - 10., requires l_ukca_st_msa_cond
+IF (ukca_config%l_ukca_scale_msa_cond .AND.                                      &
+    .NOT. ukca_config%l_ukca_st_msa_cond) THEN
+  cmessage='l_ukca_scale_msa_cond requires l_ukca_st_msa_cond = .TRUE.'
+  errcode = 62
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+IF ( (ukca_config%msa_cond_scaling < 0.0 .OR.                                    &
+      ukca_config%msa_cond_scaling > 10.0) .AND.                                  &
+     ukca_config%l_ukca_scale_msa_cond ) THEN
+  cmessage='msa_cond_scaling should be between 0.0 - 10.0'
+  errcode = 63
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! msa_ddepvel_scaling - valid range 0. - 10., requires l_ukca_intdd
+IF (ukca_config%l_ukca_scale_msa_ddepvel .AND.                                    &
+    .NOT. ukca_config%l_ukca_intdd) THEN
+  cmessage='l_ukca_scale_msa_ddepvel requires l_ukca_intdd = .TRUE.'
+  errcode = 64
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+IF ( (ukca_config%msa_ddepvel_scaling < 0.0 .OR.                                  &
+      ukca_config%msa_ddepvel_scaling > 10.0) .AND.                               &
+     ukca_config%l_ukca_scale_msa_ddepvel ) THEN
+  cmessage='msa_ddepvel_scaling should be between 0.0 - 10.0'
+  errcode = 65
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! h020_HPMTFcld_scaling - valid range 0. - 10.
+IF ( (ukca_config%h020_HPMTFcld_scaling < 0.0 .OR.                               &
+      ukca_config%h020_HPMTFcld_scaling > 10.0) .AND.                             &
+     ukca_config%l_ukca_scale_h020_HPMTFcld ) THEN
+  cmessage='h020_HPMTFcld_scaling should be between 0.0 - 10.0'
+  errcode = 66
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
 ! dry_depvel_acc_scaling - valid range 0. - 10.
 IF ( (glomap_config%dry_depvel_acc_scaling < 0.0 .OR.                          &
       glomap_config%dry_depvel_acc_scaling > 10.0) .AND.                       &
      ukca_config%l_ukca_scale_ppe ) THEN
   cmessage='dry_depvel_acc_scaling should be between 0.0 - 10.0'
-  errcode = 53
+  errcode = 67
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
@@ -951,7 +1080,7 @@ IF ( (glomap_config%acc_cor_scav_scaling < 0.0 .OR.                            &
       glomap_config%acc_cor_scav_scaling > 10.0) .AND.                         &
      ukca_config%l_ukca_scale_ppe ) THEN
   cmessage='acc_cor_scav_scaling should be between 0.0 - 10.0'
-  errcode = 54
+  errcode = 68
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
@@ -960,7 +1089,7 @@ IF ( (glomap_config%sigma_updraught_scaling < 0.0 .OR.                         &
       glomap_config%sigma_updraught_scaling > 10.0) .AND.                      &
      ukca_config%l_ukca_scale_ppe ) THEN
   cmessage='sigma_updraught_scaling should be between 0.0 - 10.0'
-  errcode = 55
+  errcode = 69
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
@@ -969,17 +1098,17 @@ IF ( ukca_config%l_ukca_mode .AND.                                             &
      (glomap_config%i_mode_setup == i_du_2mode)) THEN
   IF (ukca_config%l_ukca_chem) THEN
     cmessage='dust only setup does not work with chemistry'
-    errcode = 56
+    errcode = 70
     CALL ereport(RoutineName,errcode,cmessage)
   END IF
   IF ( glomap_config%l_mode_bhn_on .OR. glomap_config%l_mode_bln_on ) THEN
     cmessage='nucleation not available for mode aerosol without chemistry'
-    errcode = 57
+    errcode = 71
     CALL ereport(RoutineName,errcode,cmessage)
   END IF
   IF ( glomap_config%l_dust_mp_ageing ) THEN
     cmessage='dust only setup does not work with dust ageing'
-    errcode = 58
+    errcode = 72
     CALL ereport(RoutineName,errcode,cmessage)
   END IF
 END IF
@@ -992,18 +1121,27 @@ IF (ukca_config%i_ukca_chem /= i_ukca_chem_off .AND.                           &
      (ukca_config%bl_levels == ukca_config%model_levels .AND.                  &
       ukca_config%model_levels > 1))) THEN
   cmessage='bl_levels is out of range 1 to max(1, model_levels - 1)'
-  errcode = 59
+  errcode = 73
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
 !++Yao make sure new DMS+MeSH chemistry is only used with StratTrop
-IF (ukca_config%l_ukca_st_dms_mesh .OR. ukca_config%l_ukca_st_hpmtf_a) THEN
+IF (ukca_config%l_ukca_st_dms_mesh .OR. ukca_config%l_ukca_st_hpmtf_a        &
+    .OR. ukca_config%l_ukca_st_msa_cond) THEN
   IF (ukca_config%i_ukca_chem /= i_ukca_chem_strattrop) THEN
     WRITE(cmessage,'(A)')                                                      &
-       ' l_ukca_st_dms_mesh and l_ukca_st_hpmtf_a can only be TRUE with ST'
-    errcode = 60
+       ' l_ukca_st_dms_mesh, l_ukca_st_hpmtf_a and l_ukca_st_msa_cond'       &
+       //' can only be TRUE with ST'
+    errcode = 74
     CALL ereport(routinename,errcode,cmessage)
   END IF
+END IF
+IF (ukca_config%l_ukca_st_msa_cond .AND.                                      &
+    .NOT. ukca_config%l_ukca_st_dms_mesh) THEN
+  WRITE(cmessage,'(A)')                                                        &
+     ' l_ukca_st_msa_cond requires l_ukca_st_dms_mesh = .TRUE.'
+  errcode = 75
+  CALL ereport(routinename,errcode,cmessage)
 END IF
 !--Yao
 

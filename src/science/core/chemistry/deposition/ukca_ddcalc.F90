@@ -200,6 +200,15 @@ IF (ukca_config%l_ukca_scale_ppe) THEN
   END DO
 END IF
 
+! Parameter scaling: scale the dry deposition velocity for MSA
+IF (ukca_config%l_ukca_scale_msa_ddepvel) THEN
+  DO j = 1, ndepd
+    IF (speci(nldepd(j)) == 'MSA       ') THEN
+      vd(:,:,:,j) = vd(:,:,:,j) * ukca_config%msa_ddepvel_scaling
+    END IF
+  END DO
+END IF
+
 ! Now write dry deposition velocities for each tile to respective STASH items
 IF ( ukca_config%l_enable_diag_um ) THEN
   DO loop = 1, ndepd

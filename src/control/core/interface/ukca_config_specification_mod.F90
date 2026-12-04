@@ -206,8 +206,11 @@ TYPE :: ukca_config_spec_type
                                        ! StratTrop/CRI scheme
   LOGICAL :: l_ukca_st_dms_mesh        ! Yao True for new DMS+MeSH chemistry
                                        ! in StratTrop scheme only
-  LOGICAL :: l_ukca_st_hpmtf_a         ! Yao True for HPMTF cloud/aerosol 
+  LOGICAL :: l_ukca_st_hpmtf_a         ! Yao True for HPMTF cloud/aerosol
                                        ! uptake in StratTrop scheme only
+  LOGICAL :: l_ukca_st_msa_cond        ! True for MSA condensation onto aerosol
+                                       ! in StratTrop scheme only (requires
+                                       ! l_ukca_st_dms_mesh)
   LOGICAL :: l_ukca_intph              ! True for calculating interactive cloud
                                        ! pH values (F for global value of 5)
   REAL :: ph_fit_coeff_a               ! value for fitting coefficient a of
@@ -289,6 +292,40 @@ TYPE :: ukca_config_spec_type
                                        ! are unaffected)
   REAL :: anth_so2_ems_scaling         ! Anthropogenic SO2 emissions scaling
                                        ! factor
+  LOGICAL :: l_ukca_scale_dms_ems     ! True to apply scaling to DMS NetCDF
+                                       ! emissions
+  REAL :: dms_ems_scaling              ! DMS NetCDF emission scaling factor
+  LOGICAL :: l_ukca_scale_mesh_ems     ! True to apply scaling to MeSH NetCDF
+                                       ! emissions
+  REAL :: mesh_ems_scaling             ! MeSH NetCDF emission scaling factor
+  LOGICAL :: l_ukca_scale_b772_MeSO2O2 ! True to scale B772 (MeSO2O2+RO2->MSA)
+                                       ! bimolecular rate
+  REAL :: b772_MeSO2O2_scaling         ! B772 bimolecular rate scaling factor
+  LOGICAL :: l_ukca_scale_b767_MeSO2   ! True to scale B767 (MeSO2+O2->MeSO2O2)
+                                       ! bimolecular rate
+  REAL :: b767_MeSO2_scaling           ! B767 bimolecular rate scaling factor
+  LOGICAL :: l_ukca_scale_b754_HPMTF   ! True to scale B754
+                                       ! (HPMTF+OH->HOOCH2S+CO+H2O) bimolecular rate
+  REAL :: b754_HPMTF_scaling           ! B754 bimolecular rate scaling factor
+  LOGICAL :: l_ukca_scale_t053_MeSO2   ! True to scale T053
+                                       ! (MeSO2->MeOO+SO2) termolecular rate
+  REAL :: t053_MeSO2_scaling           ! T053 termolecular rate scaling factor
+  LOGICAL :: l_ukca_scale_t025_SO2     ! True to scale T025
+                                       ! (SO2+OH->SO3+HO2) termolecular rate
+  REAL :: t025_SO2_scaling             ! T025 termolecular rate scaling factor
+  LOGICAL :: l_ukca_scale_j159_HPMTF   ! True to scale J159
+                                       ! (HPMTF photolysis) rate
+  REAL :: j159_HPMTF_scaling           ! J159 photolysis rate scaling factor
+  LOGICAL :: l_ukca_scale_h019_HPMTFaer ! True to scale H019
+                                        ! (HPMTF aerosol heterogeneous uptake) rate
+  REAL :: h019_HPMTFaer_scaling         ! H019 heterogeneous uptake scaling factor
+  LOGICAL :: l_ukca_scale_msa_cond      ! True to scale MSA condensation coefficient
+  REAL :: msa_cond_scaling              ! MSA condensation coefficient scaling factor
+  LOGICAL :: l_ukca_scale_msa_ddepvel   ! True to scale MSA dry deposition velocity
+  REAL :: msa_ddepvel_scaling           ! MSA dry deposition velocity scaling factor
+  LOGICAL :: l_ukca_scale_h020_HPMTFcld ! True to scale H020
+                                        ! (HPMTF cloud aqueous uptake) rate
+  REAL :: h020_HPMTFcld_scaling         ! H020 cloud uptake scaling factor
 
   ! -- UKCA feedback configuration options --
   LOGICAL :: l_ukca_h2o_feedback       ! True for H2O feedback from chemistry
@@ -887,6 +924,7 @@ ukca_config%l_ukca_ro2_ntp = .FALSE.
 ukca_config%l_ukca_ro2_perm = .FALSE.
 ukca_config%l_ukca_st_dms_mesh = .FALSE.
 ukca_config%l_ukca_st_hpmtf_a = .FALSE.
+ukca_config%l_ukca_st_msa_cond = .FALSE.
 ukca_config%l_ukca_intph = .FALSE.
 ukca_config%ph_fit_coeff_a = rmdi
 ukca_config%ph_fit_coeff_b = rmdi
@@ -929,6 +967,30 @@ ukca_config%l_support_ems_vertprof = .FALSE.
 ukca_config%l_support_ems_gridbox_units = .FALSE.
 ukca_config%l_suppress_ems = .FALSE.
 ukca_config%anth_so2_ems_scaling = rmdi
+ukca_config%l_ukca_scale_dms_ems = .FALSE.
+ukca_config%dms_ems_scaling = rmdi
+ukca_config%l_ukca_scale_mesh_ems = .FALSE.
+ukca_config%mesh_ems_scaling = rmdi
+ukca_config%l_ukca_scale_b772_MeSO2O2 = .FALSE.
+ukca_config%b772_MeSO2O2_scaling = rmdi
+ukca_config%l_ukca_scale_b767_MeSO2 = .FALSE.
+ukca_config%b767_MeSO2_scaling = rmdi
+ukca_config%l_ukca_scale_b754_HPMTF = .FALSE.
+ukca_config%b754_HPMTF_scaling = rmdi
+ukca_config%l_ukca_scale_t053_MeSO2 = .FALSE.
+ukca_config%t053_MeSO2_scaling = rmdi
+ukca_config%l_ukca_scale_t025_SO2 = .FALSE.
+ukca_config%t025_SO2_scaling = rmdi
+ukca_config%l_ukca_scale_j159_HPMTF = .FALSE.
+ukca_config%j159_HPMTF_scaling = rmdi
+ukca_config%l_ukca_scale_h019_HPMTFaer = .FALSE.
+ukca_config%h019_HPMTFaer_scaling = rmdi
+ukca_config%l_ukca_scale_msa_cond = .FALSE.
+ukca_config%msa_cond_scaling = rmdi
+ukca_config%l_ukca_scale_msa_ddepvel = .FALSE.
+ukca_config%msa_ddepvel_scaling = rmdi
+ukca_config%l_ukca_scale_h020_HPMTFcld = .FALSE.
+ukca_config%h020_HPMTFcld_scaling = rmdi
 
 ! -- UKCA feedback configuration options --
 ukca_config%l_ukca_h2o_feedback = .FALSE.
@@ -1126,6 +1188,18 @@ SUBROUTINE ukca_get_config(                                                    &
    sea_salt_ems_scaling, marine_pom_ems_scaling,                               &
    lightnox_scale_fac,                                                         &
    anth_so2_ems_scaling,                                                       &
+   dms_ems_scaling,                                                            &
+   mesh_ems_scaling,                                                           &
+   b772_MeSO2O2_scaling,                                                       &
+   b767_MeSO2_scaling,                                                         &
+   b754_HPMTF_scaling,                                                         &
+   t053_MeSO2_scaling,                                                         &
+   t025_SO2_scaling,                                                           &
+   j159_HPMTF_scaling,                                                         &
+   h019_HPMTFaer_scaling,                                                      &
+   msa_cond_scaling,                                                           &
+   msa_ddepvel_scaling,                                                         &
+   h020_HPMTFcld_scaling,                                                      &
    mode_activation_dryr,                                                       &
    l_dust_mp_ageing,                                                           &
    dry_depvel_acc_scaling,                                                     &
@@ -1149,6 +1223,18 @@ SUBROUTINE ukca_get_config(                                                    &
    l_ukca_drydep_off,                                                          &
    l_ukca_wetdep_off,                                                          &
    l_ukca_scale_ppe,                                                           &
+   l_ukca_scale_dms_ems,                                                       &
+   l_ukca_scale_mesh_ems,                                                      &
+   l_ukca_scale_b772_MeSO2O2,                                                  &
+   l_ukca_scale_b767_MeSO2,                                                    &
+   l_ukca_scale_b754_HPMTF,                                                    &
+   l_ukca_scale_t053_MeSO2,                                                    &
+   l_ukca_scale_t025_SO2,                                                      &
+   l_ukca_scale_j159_HPMTF,                                                    &
+   l_ukca_scale_h019_HPMTFaer,                                                 &
+   l_ukca_scale_msa_cond,                                                      &
+   l_ukca_scale_msa_ddepvel,                                                    &
+   l_ukca_scale_h020_HPMTFcld,                                                 &
    l_ukca_asad_columns,                                                        &
    l_ukca_asad_full,                                                           &
    l_ukca_debug_asad,                                                          &
@@ -1157,7 +1243,7 @@ SUBROUTINE ukca_get_config(                                                    &
    l_ukca_quasinewton,                                                         &
    l_tracer_lumping,                                                           &
    l_ukca_ro2_ntp, l_ukca_ro2_perm,                                            &
-   l_ukca_st_dms_mesh, l_ukca_st_hpmtf_a,                                      &
+   l_ukca_st_dms_mesh, l_ukca_st_hpmtf_a, l_ukca_st_msa_cond,                  &
    l_ukca_intph,ph_fit_coeff_a,ph_fit_coeff_b,ph_fit_intercept,                &
    l_ukca_scale_soa_yield_mt,l_ukca_scale_soa_yield_isop,                      &
    l_ukca_het_psc,                                                             &
@@ -1329,6 +1415,18 @@ REAL, OPTIONAL, INTENT(OUT) :: sea_salt_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: marine_pom_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: lightnox_scale_fac
 REAL, OPTIONAL, INTENT(OUT) :: anth_so2_ems_scaling
+REAL, OPTIONAL, INTENT(OUT) :: dms_ems_scaling
+REAL, OPTIONAL, INTENT(OUT) :: mesh_ems_scaling
+REAL, OPTIONAL, INTENT(OUT) :: b772_MeSO2O2_scaling
+REAL, OPTIONAL, INTENT(OUT) :: b767_MeSO2_scaling
+REAL, OPTIONAL, INTENT(OUT) :: b754_HPMTF_scaling
+REAL, OPTIONAL, INTENT(OUT) :: t053_MeSO2_scaling
+REAL, OPTIONAL, INTENT(OUT) :: t025_SO2_scaling
+REAL, OPTIONAL, INTENT(OUT) :: j159_HPMTF_scaling
+REAL, OPTIONAL, INTENT(OUT) :: h019_HPMTFaer_scaling
+REAL, OPTIONAL, INTENT(OUT) :: msa_cond_scaling
+REAL, OPTIONAL, INTENT(OUT) :: msa_ddepvel_scaling
+REAL, OPTIONAL, INTENT(OUT) :: h020_HPMTFcld_scaling
 REAL, OPTIONAL, INTENT(OUT) :: mode_activation_dryr
 REAL, OPTIONAL, INTENT(OUT) :: dry_depvel_acc_scaling
 REAL, OPTIONAL, INTENT(OUT) :: acc_cor_scav_scaling
@@ -1355,6 +1453,18 @@ LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_emissions_off
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_drydep_off
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_wetdep_off
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_ppe
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_dms_ems
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_mesh_ems
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_b772_MeSO2O2
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_b767_MeSO2
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_b754_HPMTF
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_t053_MeSO2
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_t025_SO2
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_j159_HPMTF
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_h019_HPMTFaer
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_msa_cond
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_msa_ddepvel
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_h020_HPMTFcld
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_asad_columns
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_asad_full
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_debug_asad
@@ -1369,6 +1479,7 @@ LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_ro2_ntp
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_ro2_perm
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_st_dms_mesh
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_st_hpmtf_a
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_st_msa_cond
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_intph
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_soa_yield_mt
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_soa_yield_isop
@@ -1597,6 +1708,8 @@ IF (PRESENT(l_ukca_st_dms_mesh))                                               &
   l_ukca_st_dms_mesh = ukca_config%l_ukca_st_dms_mesh
 IF (PRESENT(l_ukca_st_hpmtf_a))                                                &
   l_ukca_st_hpmtf_a = ukca_config%l_ukca_st_hpmtf_a
+IF (PRESENT(l_ukca_st_msa_cond))                                               &
+  l_ukca_st_msa_cond = ukca_config%l_ukca_st_msa_cond
 IF (PRESENT(l_ukca_intph)) l_ukca_intph = ukca_config%l_ukca_intph
 IF (PRESENT(ph_fit_coeff_a)) ph_fit_coeff_a = ukca_config%ph_fit_coeff_a
 IF (PRESENT(ph_fit_coeff_b)) ph_fit_coeff_b = ukca_config%ph_fit_coeff_b
@@ -1658,6 +1771,54 @@ IF (PRESENT(l_suppress_ems))                                                   &
   l_suppress_ems = ukca_config%l_suppress_ems
 IF (PRESENT(anth_so2_ems_scaling))                                             &
   anth_so2_ems_scaling = ukca_config%anth_so2_ems_scaling
+IF (PRESENT(l_ukca_scale_dms_ems))                                             &
+  l_ukca_scale_dms_ems = ukca_config%l_ukca_scale_dms_ems
+IF (PRESENT(dms_ems_scaling))                                                   &
+  dms_ems_scaling = ukca_config%dms_ems_scaling
+IF (PRESENT(l_ukca_scale_mesh_ems))                                             &
+  l_ukca_scale_mesh_ems = ukca_config%l_ukca_scale_mesh_ems
+IF (PRESENT(mesh_ems_scaling))                                                   &
+  mesh_ems_scaling = ukca_config%mesh_ems_scaling
+IF (PRESENT(l_ukca_scale_b772_MeSO2O2))                                          &
+  l_ukca_scale_b772_MeSO2O2 = ukca_config%l_ukca_scale_b772_MeSO2O2
+IF (PRESENT(b772_MeSO2O2_scaling))                                               &
+  b772_MeSO2O2_scaling = ukca_config%b772_MeSO2O2_scaling
+IF (PRESENT(l_ukca_scale_b767_MeSO2))                                             &
+  l_ukca_scale_b767_MeSO2 = ukca_config%l_ukca_scale_b767_MeSO2
+IF (PRESENT(b767_MeSO2_scaling))                                                  &
+  b767_MeSO2_scaling = ukca_config%b767_MeSO2_scaling
+IF (PRESENT(l_ukca_scale_b754_HPMTF))                                             &
+  l_ukca_scale_b754_HPMTF = ukca_config%l_ukca_scale_b754_HPMTF
+IF (PRESENT(b754_HPMTF_scaling))                                                  &
+  b754_HPMTF_scaling = ukca_config%b754_HPMTF_scaling
+IF (PRESENT(l_ukca_scale_t053_MeSO2))                                             &
+  l_ukca_scale_t053_MeSO2 = ukca_config%l_ukca_scale_t053_MeSO2
+IF (PRESENT(t053_MeSO2_scaling))                                                  &
+  t053_MeSO2_scaling = ukca_config%t053_MeSO2_scaling
+IF (PRESENT(l_ukca_scale_t025_SO2))                                               &
+  l_ukca_scale_t025_SO2 = ukca_config%l_ukca_scale_t025_SO2
+IF (PRESENT(t025_SO2_scaling))                                                    &
+  t025_SO2_scaling = ukca_config%t025_SO2_scaling
+IF (PRESENT(l_ukca_scale_j159_HPMTF))                                             &
+  l_ukca_scale_j159_HPMTF = ukca_config%l_ukca_scale_j159_HPMTF
+IF (PRESENT(j159_HPMTF_scaling))                                                  &
+  j159_HPMTF_scaling = ukca_config%j159_HPMTF_scaling
+IF (PRESENT(l_ukca_scale_h019_HPMTFaer))                                          &
+  l_ukca_scale_h019_HPMTFaer = ukca_config%l_ukca_scale_h019_HPMTFaer
+IF (PRESENT(h019_HPMTFaer_scaling))                                               &
+  h019_HPMTFaer_scaling = ukca_config%h019_HPMTFaer_scaling
+IF (PRESENT(l_ukca_scale_msa_cond))                                               &
+  l_ukca_scale_msa_cond = ukca_config%l_ukca_scale_msa_cond
+IF (PRESENT(msa_cond_scaling))                                                    &
+  msa_cond_scaling = ukca_config%msa_cond_scaling
+IF (PRESENT(l_ukca_scale_msa_ddepvel))                                            &
+  l_ukca_scale_msa_ddepvel = ukca_config%l_ukca_scale_msa_ddepvel
+IF (PRESENT(msa_ddepvel_scaling))                                                  &
+  msa_ddepvel_scaling = ukca_config%msa_ddepvel_scaling
+IF (PRESENT(l_ukca_scale_h020_HPMTFcld))                                          &
+  l_ukca_scale_h020_HPMTFcld = ukca_config%l_ukca_scale_h020_HPMTFcld
+IF (PRESENT(h020_HPMTFcld_scaling))                                               &
+  h020_HPMTFcld_scaling = ukca_config%h020_HPMTFcld_scaling
 
 ! -- UKCA feedback configuration options --
 IF (PRESENT(l_ukca_h2o_feedback))                                              &

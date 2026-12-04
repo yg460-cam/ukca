@@ -83,6 +83,7 @@ INTEGER, SAVE, PUBLIC :: n_co       ! CO
 INTEGER, SAVE, PUBLIC :: n_n2o      ! N2O
 INTEGER, SAVE, PUBLIC :: n_mebr     ! CH3Br
 INTEGER, SAVE, PUBLIC :: n_nh3      ! Ammonia
+INTEGER, SAVE, PUBLIC :: n_msa      ! MSA
 
 ! Index location in species array
 INTEGER, SAVE, PUBLIC :: nn_o3    ! Species numbers
@@ -614,6 +615,7 @@ n_cf2cl2 = 0  ! CFC-12
 n_cfcl3 = 0   ! CFC-11
 n_mebr = 0    ! CH3Br
 n_nh3 = 0
+n_msa = 0
 
 !     Find tracer numbers
 
@@ -725,6 +727,8 @@ DO m=1,jpctr
     n_n2o = m
   CASE ('NH3       ')
     n_nh3 = m
+  CASE ('MSA       ')
+    n_msa = m
   END SELECT
 END DO
 DO i=1,jpctr

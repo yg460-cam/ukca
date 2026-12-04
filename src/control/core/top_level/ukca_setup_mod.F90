@@ -118,6 +118,18 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       marine_pom_ems_scaling,                                  &
                       lightnox_scale_fac,                                      &
                       anth_so2_ems_scaling,                                    &
+                      dms_ems_scaling,                                         &
+                      mesh_ems_scaling,                                        &
+                      b772_MeSO2O2_scaling,                                    &
+                      b767_MeSO2_scaling,                                      &
+                      b754_HPMTF_scaling,                                      &
+                      t053_MeSO2_scaling,                                      &
+                      t025_SO2_scaling,                                        &
+                      j159_HPMTF_scaling,                                      &
+                      h019_HPMTFaer_scaling,                                   &
+                      msa_cond_scaling,                                        &
+                      msa_ddepvel_scaling,                                      &
+                      h020_HPMTFcld_scaling,                                   &
                       mode_activation_dryr,                                    &
                       dry_depvel_acc_scaling,                                  &
                       acc_cor_scav_scaling,                                    &
@@ -151,6 +163,18 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       l_ukca_drydep_off,                                       &
                       l_ukca_wetdep_off,                                       &
                       l_ukca_scale_ppe,                                        &
+                      l_ukca_scale_dms_ems,                                    &
+                      l_ukca_scale_mesh_ems,                                   &
+                      l_ukca_scale_b772_MeSO2O2,                               &
+                      l_ukca_scale_b767_MeSO2,                                 &
+                      l_ukca_scale_b754_HPMTF,                                 &
+                      l_ukca_scale_t053_MeSO2,                                 &
+                      l_ukca_scale_t025_SO2,                                   &
+                      l_ukca_scale_j159_HPMTF,                                 &
+                      l_ukca_scale_h019_HPMTFaer,                              &
+                      l_ukca_scale_msa_cond,                                   &
+                      l_ukca_scale_msa_ddepvel,                                &
+                      l_ukca_scale_h020_HPMTFcld,                              &
                       l_ukca_asad_columns,                                     &
                       l_ukca_asad_full,                                        &
                       l_ukca_debug_asad,                                       &
@@ -165,6 +189,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       l_ukca_ro2_perm,                                         &
                       l_ukca_st_dms_mesh,                                      &
                       l_ukca_st_hpmtf_a,                                       &
+                      l_ukca_st_msa_cond,                                      &
                       l_ukca_intph,                                            &
                       l_ukca_scale_soa_yield_mt,                               &
                       l_ukca_scale_soa_yield_isop,                             &
@@ -451,6 +476,18 @@ REAL, OPTIONAL, INTENT(IN) :: sea_salt_ems_scaling
 REAL, OPTIONAL, INTENT(IN) :: marine_pom_ems_scaling
 REAL, OPTIONAL, INTENT(IN) :: lightnox_scale_fac
 REAL, OPTIONAL, INTENT(IN) :: anth_so2_ems_scaling
+REAL, OPTIONAL, INTENT(IN) :: dms_ems_scaling
+REAL, OPTIONAL, INTENT(IN) :: mesh_ems_scaling
+REAL, OPTIONAL, INTENT(IN) :: b772_MeSO2O2_scaling
+REAL, OPTIONAL, INTENT(IN) :: b767_MeSO2_scaling
+REAL, OPTIONAL, INTENT(IN) :: b754_HPMTF_scaling
+REAL, OPTIONAL, INTENT(IN) :: t053_MeSO2_scaling
+REAL, OPTIONAL, INTENT(IN) :: t025_SO2_scaling
+REAL, OPTIONAL, INTENT(IN) :: j159_HPMTF_scaling
+REAL, OPTIONAL, INTENT(IN) :: h019_HPMTFaer_scaling
+REAL, OPTIONAL, INTENT(IN) :: msa_cond_scaling
+REAL, OPTIONAL, INTENT(IN) :: msa_ddepvel_scaling
+REAL, OPTIONAL, INTENT(IN) :: h020_HPMTFcld_scaling
 REAL, OPTIONAL, INTENT(IN) :: soa_yield_scaling_mt
 REAL, OPTIONAL, INTENT(IN) :: soa_yield_scaling_isop
 REAL, OPTIONAL, INTENT(IN) :: dry_depvel_so2_scaling
@@ -488,6 +525,18 @@ LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_emissions_off
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_drydep_off
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_wetdep_off
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_ppe
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_dms_ems
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_mesh_ems
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_b772_MeSO2O2
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_b767_MeSO2
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_b754_HPMTF
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_t053_MeSO2
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_t025_SO2
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_j159_HPMTF
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_h019_HPMTFaer
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_msa_cond
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_msa_ddepvel
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_h020_HPMTFcld
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_asad_columns
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_asad_full
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_debug_asad
@@ -502,6 +551,7 @@ LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_ro2_ntp
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_ro2_perm
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_st_dms_mesh
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_st_hpmtf_a
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_st_msa_cond
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_intph
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_het_psc
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_limit_nat
@@ -892,6 +942,8 @@ IF (ukca_config%i_ukca_chem /= i_ukca_chem_off) THEN
       ukca_config%l_ukca_st_dms_mesh = l_ukca_st_dms_mesh
     IF (PRESENT(l_ukca_st_hpmtf_a))                                            &
       ukca_config%l_ukca_st_hpmtf_a = l_ukca_st_hpmtf_a
+    IF (PRESENT(l_ukca_st_msa_cond))                                           &
+      ukca_config%l_ukca_st_msa_cond = l_ukca_st_msa_cond
   END IF
 
   ! Configuration specific to interactive dry-deposition scheme
@@ -1096,6 +1148,91 @@ IF (ukca_config%i_ukca_chem /= i_ukca_chem_off .AND.                           &
   IF (ukca_config%l_ukca_scale_ppe) THEN
     IF (PRESENT(anth_so2_ems_scaling))                                         &
       ukca_config%anth_so2_ems_scaling = anth_so2_ems_scaling
+  END IF
+
+  ! DMS and MeSH emission scaling options
+  IF (PRESENT(l_ukca_scale_dms_ems))                                           &
+    ukca_config%l_ukca_scale_dms_ems = l_ukca_scale_dms_ems
+  IF (ukca_config%l_ukca_scale_dms_ems) THEN
+    IF (PRESENT(dms_ems_scaling))                                               &
+      ukca_config%dms_ems_scaling = dms_ems_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_mesh_ems))                                          &
+    ukca_config%l_ukca_scale_mesh_ems = l_ukca_scale_mesh_ems
+  IF (ukca_config%l_ukca_scale_mesh_ems) THEN
+    IF (PRESENT(mesh_ems_scaling))                                              &
+      ukca_config%mesh_ems_scaling = mesh_ems_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_b772_MeSO2O2))                                       &
+    ukca_config%l_ukca_scale_b772_MeSO2O2 = l_ukca_scale_b772_MeSO2O2
+  IF (ukca_config%l_ukca_scale_b772_MeSO2O2) THEN
+    IF (PRESENT(b772_MeSO2O2_scaling))                                           &
+      ukca_config%b772_MeSO2O2_scaling = b772_MeSO2O2_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_b767_MeSO2))                                          &
+    ukca_config%l_ukca_scale_b767_MeSO2 = l_ukca_scale_b767_MeSO2
+  IF (ukca_config%l_ukca_scale_b767_MeSO2) THEN
+    IF (PRESENT(b767_MeSO2_scaling))                                              &
+      ukca_config%b767_MeSO2_scaling = b767_MeSO2_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_b754_HPMTF))                                          &
+    ukca_config%l_ukca_scale_b754_HPMTF = l_ukca_scale_b754_HPMTF
+  IF (ukca_config%l_ukca_scale_b754_HPMTF) THEN
+    IF (PRESENT(b754_HPMTF_scaling))                                              &
+      ukca_config%b754_HPMTF_scaling = b754_HPMTF_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_t053_MeSO2))                                           &
+    ukca_config%l_ukca_scale_t053_MeSO2 = l_ukca_scale_t053_MeSO2
+  IF (ukca_config%l_ukca_scale_t053_MeSO2) THEN
+    IF (PRESENT(t053_MeSO2_scaling))                                               &
+      ukca_config%t053_MeSO2_scaling = t053_MeSO2_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_t025_SO2))                                             &
+    ukca_config%l_ukca_scale_t025_SO2 = l_ukca_scale_t025_SO2
+  IF (ukca_config%l_ukca_scale_t025_SO2) THEN
+    IF (PRESENT(t025_SO2_scaling))                                                 &
+      ukca_config%t025_SO2_scaling = t025_SO2_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_j159_HPMTF))                                           &
+    ukca_config%l_ukca_scale_j159_HPMTF = l_ukca_scale_j159_HPMTF
+  IF (ukca_config%l_ukca_scale_j159_HPMTF) THEN
+    IF (PRESENT(j159_HPMTF_scaling))                                               &
+      ukca_config%j159_HPMTF_scaling = j159_HPMTF_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_h019_HPMTFaer))                                         &
+    ukca_config%l_ukca_scale_h019_HPMTFaer = l_ukca_scale_h019_HPMTFaer
+  IF (ukca_config%l_ukca_scale_h019_HPMTFaer) THEN
+    IF (PRESENT(h019_HPMTFaer_scaling))                                             &
+      ukca_config%h019_HPMTFaer_scaling = h019_HPMTFaer_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_msa_cond))                                               &
+    ukca_config%l_ukca_scale_msa_cond = l_ukca_scale_msa_cond
+  IF (ukca_config%l_ukca_scale_msa_cond) THEN
+    IF (PRESENT(msa_cond_scaling))                                                   &
+      ukca_config%msa_cond_scaling = msa_cond_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_msa_ddepvel))                                            &
+    ukca_config%l_ukca_scale_msa_ddepvel = l_ukca_scale_msa_ddepvel
+  IF (ukca_config%l_ukca_scale_msa_ddepvel) THEN
+    IF (PRESENT(msa_ddepvel_scaling))                                               &
+      ukca_config%msa_ddepvel_scaling = msa_ddepvel_scaling
+  END IF
+
+  IF (PRESENT(l_ukca_scale_h020_HPMTFcld))                                         &
+    ukca_config%l_ukca_scale_h020_HPMTFcld = l_ukca_scale_h020_HPMTFcld
+  IF (ukca_config%l_ukca_scale_h020_HPMTFcld) THEN
+    IF (PRESENT(h020_HPMTFcld_scaling))                                             &
+      ukca_config%h020_HPMTFcld_scaling = h020_HPMTFcld_scaling
   END IF
 
 END IF

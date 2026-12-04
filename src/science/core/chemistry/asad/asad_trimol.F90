@@ -54,6 +54,7 @@ SUBROUTINE asad_trimol(n_points)
 
 USE asad_mod,        ONLY: rk, at, ntrkx, spt, t300, t, peps,                  &
                            tnd, f, wp, specf, jpcspf, jptk
+USE ukca_config_specification_mod, ONLY: ukca_config
 USE parkind1, ONLY: jprb, jpim
 USE yomhook, ONLY: lhook, dr_hook
 USE ukca_um_legacy_mod, ONLY: exp_v, powr_v, oneover_v
@@ -75,6 +76,7 @@ INTEGER       :: imeso2            ! Yao Reaction index for MeSO2 -> MeOO + SO2
 INTEGER       :: imeso2o2          ! Yao Reaction index for MeSO2O2 -> MeSO2
 INTEGER       :: imesoo            ! Yao Reaction index for MeSOO -> MeS
 INTEGER       :: ihpmtmp           ! MTMP test: Reaction index for HPMTMP -> HPMTF + OH
+INTEGER       :: it025             ! Reaction index for PPE T025 SO2 + OH -> SO3 + HO2
 
 INTEGER       :: j                 ! Loop variable
 INTEGER       :: jl                ! Loop variable
@@ -124,6 +126,7 @@ imeso2 = 0
 imeso2o2 = 0
 imesoo = 0
 ihpmtmp = 0
+it025 = 0
 
 nf2 = 0.0
 zfc = 0.0
@@ -207,6 +210,12 @@ DO j = 1, jptk
   IF (spt(j,1) == 'HPMTMP    ' .AND. spt(j,3) == 'HPMTF     '                  &
       .AND. spt(j,4) == 'OH        ')  ihpmtmp = jr
 
+  it025 = 0
+  IF ((spt(j,1) == 'SO2       ' .AND. spt(j,2) == 'OH        ')                &
+      .OR. (spt(j,1) == 'OH        ' .AND. spt(j,2) == 'SO2       ')) THEN
+    IF (spt(j,3) == 'SO3       ' .AND. spt(j,4) == 'HO2       ') it025 = jr
+  END IF
+
 
   CALL powr_v(n_points,t300,at(j,3),t_power3)
   CALL powr_v(n_points,t300,at(j,6),t_power6)
@@ -281,6 +290,12 @@ DO j = 1, jptk
       END IF
     END IF
   END DO
+  IF (imeso2 /= 0 .AND. ukca_config%l_ukca_scale_t053_MeSO2) THEN
+    rk(1:n_points,imeso2) = rk(1:n_points,imeso2) * ukca_config%t053_MeSO2_scaling
+  END IF
+  IF (it025 /= 0 .AND. ukca_config%l_ukca_scale_t025_SO2) THEN
+    rk(1:n_points,it025) = rk(1:n_points,it025) * ukca_config%t025_SO2_scaling
+  END IF
 END DO              ! end of loop over jptk
 
 !       2. Dependent reactions.
