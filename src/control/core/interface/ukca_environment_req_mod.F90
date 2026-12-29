@@ -123,6 +123,7 @@ USE ukca_fieldname_mod,  ONLY: maxlen_fieldname,                               &
   fldname_conv_cloud_top,                                                      &
   fldname_ext_cg_flash,                                                        &
   fldname_ext_ic_flash,                                                        &
+  fldname_acure_ems_region,                                                    &
   fldname_land_sea_mask,                                                       &
   fldname_l_tile_active,                                                       &
   fldname_u_rho_levels,                                                        &
@@ -417,7 +418,7 @@ CHARACTER(LEN=maxlen_procname), OPTIONAL, INTENT(OUT) :: error_routine
 ! Local variables
 
 ! Field counts
-INTEGER, PARAMETER :: n_max = 151  ! Maximum number of environment fields
+INTEGER, PARAMETER :: n_max = 152  ! Maximum number of environment fields
 INTEGER :: n                       ! Count of environment fields selected
 INTEGER :: i                       ! Counter for loops
 
@@ -1053,6 +1054,15 @@ IF (.NOT. ukca_config%l_ukca_emissions_off) THEN
       fld_names(n-1) = fldname_ext_cg_flash
       fld_names(n)   = fldname_ext_ic_flash
       fld_info(n-1:n)%group = group_flat_real
+    END IF
+  END IF
+
+  ! Region mask for regional scaling of anthropogenic SO2 emissions
+  IF (ukca_config%l_acure_anth_so2) THEN
+    n = n + 1
+    IF (n <= n_max) THEN
+      fld_names(n) = fldname_acure_ems_region
+      fld_info(n)%group = group_flat_real
     END IF
   END IF
 

@@ -376,6 +376,8 @@ CHARACTER(LEN=*), PARAMETER :: fldname_ext_cg_flash  =                         &
                                       'ext_cg_flash'
 CHARACTER(LEN=*), PARAMETER :: fldname_ext_ic_flash  =                         &
                                       'ext_ic_flash'
+CHARACTER(LEN=*), PARAMETER :: fldname_acure_ems_region =                      &
+                                      'acure_ems_region'
 
 ! Interactive biogenic emissions
 CHARACTER(LEN=*), PARAMETER :: fldname_ibvoc_isoprene = 'ibvoc_isoprene'

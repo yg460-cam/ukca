@@ -233,6 +233,9 @@ REAL, ALLOCATABLE, TARGET, SAVE, PUBLIC :: ext_cg_flash(:,:)
   ! External cloud-to-ground flash rate [s-1]
 REAL, ALLOCATABLE, TARGET, SAVE, PUBLIC :: ext_ic_flash(:,:)
   ! External intracloud flash rate [s-1]
+REAL, ALLOCATABLE, TARGET, SAVE, PUBLIC :: acure_ems_region(:,:)
+  ! Region index for regional scaling of emissions {UM:00301}
+  ! (1 = North America, 2 = Europe, 5 = Rest of globe)
 
 ! --- 2D fields of type integer ---
 INTEGER, ALLOCATABLE, TARGET, SAVE, PUBLIC :: kent(:,:)

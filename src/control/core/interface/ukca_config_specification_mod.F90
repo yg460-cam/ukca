@@ -292,6 +292,13 @@ TYPE :: ukca_config_spec_type
                                        ! are unaffected)
   REAL :: anth_so2_ems_scaling         ! Anthropogenic SO2 emissions scaling
                                        ! factor
+  LOGICAL :: l_acure_anth_so2          ! True to apply regional scaling to
+                                       ! anthropogenic SO2 emissions
+  REAL :: acure_anth_so2_eur           ! Europe anthropogenic SO2 scale factor
+  REAL :: acure_anth_so2_nam           ! North America anthropogenic SO2 scale
+                                       ! factor
+  REAL :: acure_anth_so2_r             ! Rest of globe anthropogenic SO2 scale
+                                       ! factor
   LOGICAL :: l_ukca_scale_dms_ems     ! True to apply scaling to DMS NetCDF
                                        ! emissions
   REAL :: dms_ems_scaling              ! DMS NetCDF emission scaling factor
@@ -967,6 +974,10 @@ ukca_config%l_support_ems_vertprof = .FALSE.
 ukca_config%l_support_ems_gridbox_units = .FALSE.
 ukca_config%l_suppress_ems = .FALSE.
 ukca_config%anth_so2_ems_scaling = rmdi
+ukca_config%l_acure_anth_so2 = .FALSE.
+ukca_config%acure_anth_so2_eur = rmdi
+ukca_config%acure_anth_so2_nam = rmdi
+ukca_config%acure_anth_so2_r = rmdi
 ukca_config%l_ukca_scale_dms_ems = .FALSE.
 ukca_config%dms_ems_scaling = rmdi
 ukca_config%l_ukca_scale_mesh_ems = .FALSE.
@@ -1188,6 +1199,9 @@ SUBROUTINE ukca_get_config(                                                    &
    sea_salt_ems_scaling, marine_pom_ems_scaling,                               &
    lightnox_scale_fac,                                                         &
    anth_so2_ems_scaling,                                                       &
+   acure_anth_so2_eur,                                                         &
+   acure_anth_so2_nam,                                                         &
+   acure_anth_so2_r,                                                           &
    dms_ems_scaling,                                                            &
    mesh_ems_scaling,                                                           &
    b772_MeSO2O2_scaling,                                                       &
@@ -1223,6 +1237,7 @@ SUBROUTINE ukca_get_config(                                                    &
    l_ukca_drydep_off,                                                          &
    l_ukca_wetdep_off,                                                          &
    l_ukca_scale_ppe,                                                           &
+   l_acure_anth_so2,                                                           &
    l_ukca_scale_dms_ems,                                                       &
    l_ukca_scale_mesh_ems,                                                      &
    l_ukca_scale_b772_MeSO2O2,                                                  &
@@ -1415,6 +1430,9 @@ REAL, OPTIONAL, INTENT(OUT) :: sea_salt_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: marine_pom_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: lightnox_scale_fac
 REAL, OPTIONAL, INTENT(OUT) :: anth_so2_ems_scaling
+REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_eur
+REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_nam
+REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_r
 REAL, OPTIONAL, INTENT(OUT) :: dms_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: mesh_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: b772_MeSO2O2_scaling
@@ -1453,6 +1471,7 @@ LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_emissions_off
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_drydep_off
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_wetdep_off
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_ppe
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_acure_anth_so2
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_dms_ems
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_mesh_ems
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_b772_MeSO2O2
@@ -1771,6 +1790,14 @@ IF (PRESENT(l_suppress_ems))                                                   &
   l_suppress_ems = ukca_config%l_suppress_ems
 IF (PRESENT(anth_so2_ems_scaling))                                             &
   anth_so2_ems_scaling = ukca_config%anth_so2_ems_scaling
+IF (PRESENT(l_acure_anth_so2))                                                 &
+  l_acure_anth_so2 = ukca_config%l_acure_anth_so2
+IF (PRESENT(acure_anth_so2_eur))                                               &
+  acure_anth_so2_eur = ukca_config%acure_anth_so2_eur
+IF (PRESENT(acure_anth_so2_nam))                                               &
+  acure_anth_so2_nam = ukca_config%acure_anth_so2_nam
+IF (PRESENT(acure_anth_so2_r))                                                 &
+  acure_anth_so2_r = ukca_config%acure_anth_so2_r
 IF (PRESENT(l_ukca_scale_dms_ems))                                             &
   l_ukca_scale_dms_ems = ukca_config%l_ukca_scale_dms_ems
 IF (PRESENT(dms_ems_scaling))                                                   &

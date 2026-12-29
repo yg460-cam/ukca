@@ -107,7 +107,8 @@ USE ukca_environment_fields_mod, ONLY:                                         &
     interf_z,               grid_surf_area,       grid_area_fullht,            &
     grid_volume,            photol_rates,         ext_cg_flash,                &
     ext_ic_flash,           co2_interactive,      grid_airmass,                &
-    rel_humid_frac,         rel_humid_frac_clr,   qsvp
+    rel_humid_frac,         rel_humid_frac_clr,   qsvp,                        &
+    acure_ems_region
 
 USE ukca_pr_inputs_mod, ONLY: ukca_pr_inputs
 
@@ -1146,6 +1147,10 @@ IF (ukca_config%l_ukca_chem .OR. ukca_config%l_ukca_mode) THEN
       ALLOCATE(ext_ic_flash(row_length, rows))
       ext_ic_flash = 0.0
     END IF
+    IF (.NOT. ALLOCATED(acure_ems_region)) THEN
+      ALLOCATE(acure_ems_region(row_length, rows))
+      acure_ems_region = 0.0
+    END IF
     IF (.NOT. ALLOCATED(dust_div1)) THEN
       ALLOCATE(dust_div1(row_length,rows,model_levels))
       dust_div1(:,:,:) = 0.0
@@ -2035,6 +2040,7 @@ IF (ukca_config%l_ukca_chem .OR. ukca_config%l_ukca_mode) THEN
         dust_div1, dust_div2, dust_div3, dust_div4, dust_div5, dust_div6,      &
         all_tracers(:,:,:,1:n_chem_tracers+n_aero_tracers+n_mode_tracers),     &
         ext_cg_flash, ext_ic_flash,                                            &
+        acure_ems_region,                                                      &
         SIZE(stashwork38), stashwork38,                                        &
         SIZE(stashwork50), stashwork50)
 

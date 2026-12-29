@@ -57,6 +57,7 @@ SUBROUTINE ukca_emiss_ctl (                                                    &
   tstar, dms_sea_conc, chloro_sea,                                             &
   dust_div1, dust_div2, dust_div3, dust_div4, dust_div5, dust_div6, tracers,   &
   ext_cg_flash, ext_ic_flash,                                                  &
+  acure_ems_region,                                                            &
   len_stashwork38, stashwork38, len_stashwork50, stashwork50)
 
 USE ukca_emiss_mod,       ONLY: num_em_flds, num_cdf_em_flds, emissions,       &
@@ -245,6 +246,9 @@ REAL, INTENT(IN) :: dust_div6 (1:row_length, 1:rows, 1:model_levels)
 ! External cloud-to-ground and intracloud lightning flashes
 REAL, INTENT(IN) :: ext_cg_flash (1:row_length, 1:rows)
 REAL, INTENT(IN) :: ext_ic_flash (1:row_length, 1:rows)
+
+! Region index for regional scaling of anthropogenic SO2 emissions
+REAL, INTENT(IN) :: acure_ems_region (1:row_length, 1:rows)
 
 ! Length of diagnostics arrays
 INTEGER, INTENT(IN) :: len_stashwork38, len_stashwork50
@@ -1218,6 +1222,7 @@ CALL ukca_add_emiss (                                                          &
   surf_area,                                                                   &
   mass,                                                                        &
   tracers,                                                                     &
+  acure_ems_region,                                                            &
   len_stashwork50, stashwork50)
 
 ! ----------------------------------------------------------------------

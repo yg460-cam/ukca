@@ -61,6 +61,7 @@ SUBROUTINE ukca_add_emiss (                                                    &
     we_lim_dsc,         t_frac_dsc,             zrzi_dsc,                      &
     ml_depth,           zhsc,                   z_half,                        &
     surf_area,          mass,                   tracers,                       &
+    acure_ems_region,                                                          &
     len_stashwork50,stashwork50)
 
 USE ukca_um_legacy_mod,      ONLY: trsrce,                                     &
@@ -167,6 +168,10 @@ REAL, INTENT(IN) :: dtrdz      (1:row_length, 1:rows, 1:bl_levels)
 REAL, INTENT(IN) :: surf_area  (1:row_length, 1:rows)
 REAL, INTENT(IN) :: mass       (1:row_length, 1:rows, 1:model_levels)
 
+! Region index for regional scaling of anthropogenic SO2 emissions
+! (1 = North America, 2 = Europe, 5 = Rest of globe)
+REAL, INTENT(IN) :: acure_ems_region (1:row_length, 1:rows)
+
 INTEGER, INTENT(IN) :: len_stashwork50
 REAL, INTENT(IN OUT) :: stashwork50(len_stashwork50)
 
@@ -222,6 +227,11 @@ REAL :: fdaily_scaling
 
 ! Scalar to store scaling to remove particulate fraction of SO2 (default=1.0)
 REAL :: aero_scaling
+
+! Regional scaling of anthropogenic SO2 emissions
+REAL    :: anth_so2_scaling_2d (row_length, rows) ! scale factor by gridbox
+LOGICAL :: l_scale_anth_so2     ! True if scaling applies to current emission
+INTEGER :: n_no_region          ! Number of gridboxes with unknown region
 
 ! 1-D arrays to store daily and hourly scaling factors of emissions
 REAL :: daily_scaling  (7)             ! Sunday=1, ..., Saturday=7
@@ -288,6 +298,33 @@ em_field_2d    (:,:)     = 0.0     ! 2D emission field for a tracer
 hourly_scaling_2d (:,:)  = 0.0     ! 2D hourly scaling as a function of
                                    ! lon/lat (related to local time)
 
+
+! Set up regional scaling factors for anthropogenic SO2 emissions. Gridboxes
+! that do not match any of the expected regions are left unscaled.
+IF (ukca_config%l_acure_anth_so2) THEN
+  n_no_region = 0
+  DO j = 1, rows
+    DO i = 1, row_length
+      SELECT CASE (NINT(acure_ems_region(i,j)))
+      CASE (1)   ! North America
+        anth_so2_scaling_2d(i,j) = ukca_config%acure_anth_so2_nam
+      CASE (2)   ! Europe
+        anth_so2_scaling_2d(i,j) = ukca_config%acure_anth_so2_eur
+      CASE (5)   ! Rest of globe
+        anth_so2_scaling_2d(i,j) = ukca_config%acure_anth_so2_r
+      CASE DEFAULT
+        anth_so2_scaling_2d(i,j) = 1.0
+        n_no_region = n_no_region + 1
+      END SELECT
+    END DO
+  END DO
+  IF (firstcall .AND. n_no_region > 0) THEN
+    WRITE(umMessage,'(A,I0,A)') 'WARNING: acure_ems_region does not match ' // &
+      'a known region at ', n_no_region,                                       &
+      ' gridboxes: anthropogenic SO2 emissions are not scaled there'
+    CALL umPrint(umMessage,src='ukca_add_emiss')
+  END IF
+END IF
 
 ! Get day of week (may be needed for time profiling of emissions in air
 ! quality modelling). Note that this would not have any meaning and
@@ -654,6 +691,14 @@ DO l = 1, num_em_flds       ! loop over emission fields
 
   END IF
 
+  ! Regional scaling applies to anthropogenic SO2 emitted as gas only. Primary
+  ! sulphate derived from these emissions (tracer_name 'mode_emiss') is not
+  ! scaled.
+  l_scale_anth_so2 = ukca_config%l_acure_anth_so2 .AND.                        &
+                     (.NOT. emissions(l)%l_mode) .AND.                         &
+                     (TRIM(emissions(l)%tracer_name) == 'SO2_low' .OR.         &
+                      TRIM(emissions(l)%tracer_name) == 'SO2_high')
+
   !   Get scaling factor to account for possible hour to hour variability
   !
   !   First look for the index containing the right hourly factor
@@ -728,6 +773,8 @@ DO l = 1, num_em_flds       ! loop over emission fields
                             fdaily_scaling                   *                 &
                             aero_scaling                     *                 &
                             emissions(l)%vert_scaling_3d (:,:,ilev)
+        IF (l_scale_anth_so2)                                                  &
+          em_field_2d (:,:) = em_field_2d (:,:) * anth_so2_scaling_2d (:,:)
         emissions(l)%diags (:,:,ilev) = em_field_2d (:,:)
       ELSE
         em_field_2d (:,:) = emissions(l)%values(:,:,1)       *                 &
@@ -735,6 +782,8 @@ DO l = 1, num_em_flds       ! loop over emission fields
                             fdaily_scaling                   *                 &
                             aero_scaling                     *                 &
                             emissions(l)%vert_scaling_3d (:,:,ilev)
+        IF (l_scale_anth_so2)                                                  &
+          em_field_2d (:,:) = em_field_2d (:,:) * anth_so2_scaling_2d (:,:)
 
         !         Column-integrated diagnostics for 2-D surface emiss:
         !         Add vertically- and time-scaled emissions at all levels

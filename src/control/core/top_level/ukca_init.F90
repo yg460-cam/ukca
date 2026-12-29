@@ -946,6 +946,33 @@ IF ( (ukca_config%anth_so2_ems_scaling < 0.0 .OR.                              &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
+! acure_anth_so2_eur - valid range 0.6 - 1.5
+IF ( (ukca_config%acure_anth_so2_eur < 0.6 .OR.                                &
+      ukca_config%acure_anth_so2_eur > 1.5) .AND.                              &
+     ukca_config%l_acure_anth_so2 ) THEN
+  cmessage='acure_anth_so2_eur should be between 0.6 - 1.5'
+  errcode = 76
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! acure_anth_so2_nam - valid range 0.6 - 1.5
+IF ( (ukca_config%acure_anth_so2_nam < 0.6 .OR.                                &
+      ukca_config%acure_anth_so2_nam > 1.5) .AND.                              &
+     ukca_config%l_acure_anth_so2 ) THEN
+  cmessage='acure_anth_so2_nam should be between 0.6 - 1.5'
+  errcode = 77
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! acure_anth_so2_r - valid range 0.6 - 1.5
+IF ( (ukca_config%acure_anth_so2_r < 0.6 .OR.                                  &
+      ukca_config%acure_anth_so2_r > 1.5) .AND.                                &
+     ukca_config%l_acure_anth_so2 ) THEN
+  cmessage='acure_anth_so2_r should be between 0.6 - 1.5'
+  errcode = 78
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
 ! dms_ems_scaling - valid range 0. - 10.
 IF ( (ukca_config%dms_ems_scaling < 0.0 .OR.                                  &
       ukca_config%dms_ems_scaling > 10.0) .AND.                               &

@@ -112,6 +112,7 @@ USE ukca_fieldname_mod,  ONLY:                                                 &
   fldname_conv_cloud_top,                                                      &
   fldname_ext_cg_flash,                                                        &
   fldname_ext_ic_flash,                                                        &
+  fldname_acure_ems_region,                                                    &
   fldname_land_sea_mask,                                                       &
   fldname_l_tile_active,                                                       &
   fldname_u_rho_levels,                                                        &
@@ -273,6 +274,7 @@ USE ukca_environment_fields_mod, ONLY:                                         &
   conv_cloud_top,                                                              &
   ext_cg_flash,                                                                &
   ext_ic_flash,                                                                &
+  acure_ems_region,                                                            &
   land_sea_mask,                                                               &
   l_tile_active,                                                               &
   u_rho_levels,                                                                &
@@ -1159,6 +1161,8 @@ CASE (fldname_ext_cg_flash)
   CALL set_field_2d_real(i_field, i1, i2, j1, j2, field_data, ext_cg_flash)
 CASE (fldname_ext_ic_flash)
   CALL set_field_2d_real(i_field, i1, i2, j1, j2, field_data, ext_ic_flash)
+CASE (fldname_acure_ems_region)
+  CALL set_field_2d_real(i_field, i1, i2, j1, j2, field_data, acure_ems_region)
 CASE DEFAULT
   ! Error: Not a recognised 2-D (or 4-D) field
   IF ( .NOT. (ANY(fldnames_4d_real == varname)) ) THEN
@@ -2219,6 +2223,7 @@ IF (ALLOCATED(interf_z)) DEALLOCATE(interf_z)
 IF (ALLOCATED(grid_surf_area)) DEALLOCATE(grid_surf_area)
 IF (ALLOCATED(ext_cg_flash)) DEALLOCATE(ext_cg_flash)
 IF (ALLOCATED(ext_ic_flash)) DEALLOCATE(ext_ic_flash)
+IF (ALLOCATED(acure_ems_region)) DEALLOCATE(acure_ems_region)
 IF (ALLOCATED(photol_rates)) DEALLOCATE(photol_rates)
 IF (ALLOCATED(lscat_zhang)) DEALLOCATE(lscat_zhang)
 IF (ALLOCATED(grid_area_fullht)) DEALLOCATE(grid_area_fullht)
