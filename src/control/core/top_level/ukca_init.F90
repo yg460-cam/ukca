@@ -973,6 +973,15 @@ IF ( (ukca_config%acure_anth_so2_r < 0.6 .OR.                                  &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
+! acure_prim_so4_diam - valid range 10. - 150. nm
+IF ( (ukca_config%acure_prim_so4_diam < 10.0 .OR.                              &
+      ukca_config%acure_prim_so4_diam > 150.0) .AND.                           &
+     ukca_config%l_acure_prim_so4_diam ) THEN
+  cmessage='acure_prim_so4_diam should be between 10.0 - 150.0 nm'
+  errcode = 79
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
 ! dms_ems_scaling - valid range 0. - 10.
 IF ( (ukca_config%dms_ems_scaling < 0.0 .OR.                                  &
       ukca_config%dms_ems_scaling > 10.0) .AND.                               &

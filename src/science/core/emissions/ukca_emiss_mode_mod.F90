@@ -49,7 +49,8 @@ USE ukca_config_specification_mod, ONLY: glomap_config, glomap_variables,      &
                                          i_sussbcocntnh_5mode_7cpt,            &
                                          i_solinsol_6mode,                     &
                                          i_sussbcocduntnh_8mode_8cpt,          &
-                                         i_sussbcocdump_8mode
+                                         i_sussbcocdump_8mode,                 &
+                                         ukca_config
 USE ukca_constants,      ONLY: m_s, m_so2
 
 USE ereport_mod,         ONLY: ereport
@@ -308,6 +309,10 @@ CASE (3)
     icp = cp_su
     mode_frac(:) = [ 0.0, 0.0, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0 ]
     mode_diam(:) = [rmdi,rmdi,150.0,1500.0,rmdi,rmdi,rmdi,rmdi]
+    ! Optionally override emission diameter (nm) in soluble accumulation mode
+    IF (ukca_config%l_acure_prim_so4_diam) THEN
+      mode_diam(3) = ukca_config%acure_prim_so4_diam
+    END IF
     mode_stdev(:) = [rmdi,rmdi,1.59, 2.0, rmdi,rmdi,rmdi,rmdi]
   CASE ('SO2_nat')
     icp = cp_su

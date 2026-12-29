@@ -299,6 +299,11 @@ TYPE :: ukca_config_spec_type
                                        ! factor
   REAL :: acure_anth_so2_r             ! Rest of globe anthropogenic SO2 scale
                                        ! factor
+  LOGICAL :: l_acure_prim_so4_diam     ! True to set emission diameter of
+                                       ! accumulation mode primary sulphate
+  REAL :: acure_prim_so4_diam          ! Emission diameter (nm) of the 50% of
+                                       ! primary sulphate from SO2_low and
+                                       ! SO2_high in accumulation mode
   LOGICAL :: l_ukca_scale_dms_ems     ! True to apply scaling to DMS NetCDF
                                        ! emissions
   REAL :: dms_ems_scaling              ! DMS NetCDF emission scaling factor
@@ -978,6 +983,8 @@ ukca_config%l_acure_anth_so2 = .FALSE.
 ukca_config%acure_anth_so2_eur = rmdi
 ukca_config%acure_anth_so2_nam = rmdi
 ukca_config%acure_anth_so2_r = rmdi
+ukca_config%l_acure_prim_so4_diam = .FALSE.
+ukca_config%acure_prim_so4_diam = rmdi
 ukca_config%l_ukca_scale_dms_ems = .FALSE.
 ukca_config%dms_ems_scaling = rmdi
 ukca_config%l_ukca_scale_mesh_ems = .FALSE.
@@ -1202,6 +1209,7 @@ SUBROUTINE ukca_get_config(                                                    &
    acure_anth_so2_eur,                                                         &
    acure_anth_so2_nam,                                                         &
    acure_anth_so2_r,                                                           &
+   acure_prim_so4_diam,                                                        &
    dms_ems_scaling,                                                            &
    mesh_ems_scaling,                                                           &
    b772_MeSO2O2_scaling,                                                       &
@@ -1238,6 +1246,7 @@ SUBROUTINE ukca_get_config(                                                    &
    l_ukca_wetdep_off,                                                          &
    l_ukca_scale_ppe,                                                           &
    l_acure_anth_so2,                                                           &
+   l_acure_prim_so4_diam,                                                      &
    l_ukca_scale_dms_ems,                                                       &
    l_ukca_scale_mesh_ems,                                                      &
    l_ukca_scale_b772_MeSO2O2,                                                  &
@@ -1433,6 +1442,7 @@ REAL, OPTIONAL, INTENT(OUT) :: anth_so2_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_eur
 REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_nam
 REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_r
+REAL, OPTIONAL, INTENT(OUT) :: acure_prim_so4_diam
 REAL, OPTIONAL, INTENT(OUT) :: dms_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: mesh_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: b772_MeSO2O2_scaling
@@ -1472,6 +1482,7 @@ LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_drydep_off
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_wetdep_off
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_ppe
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_acure_anth_so2
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_acure_prim_so4_diam
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_dms_ems
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_mesh_ems
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_b772_MeSO2O2
@@ -1798,6 +1809,10 @@ IF (PRESENT(acure_anth_so2_nam))                                               &
   acure_anth_so2_nam = ukca_config%acure_anth_so2_nam
 IF (PRESENT(acure_anth_so2_r))                                                 &
   acure_anth_so2_r = ukca_config%acure_anth_so2_r
+IF (PRESENT(l_acure_prim_so4_diam))                                            &
+  l_acure_prim_so4_diam = ukca_config%l_acure_prim_so4_diam
+IF (PRESENT(acure_prim_so4_diam))                                              &
+  acure_prim_so4_diam = ukca_config%acure_prim_so4_diam
 IF (PRESENT(l_ukca_scale_dms_ems))                                             &
   l_ukca_scale_dms_ems = ukca_config%l_ukca_scale_dms_ems
 IF (PRESENT(dms_ems_scaling))                                                   &

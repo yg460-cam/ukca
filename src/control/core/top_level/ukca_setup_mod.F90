@@ -121,6 +121,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       acure_anth_so2_eur,                                      &
                       acure_anth_so2_nam,                                      &
                       acure_anth_so2_r,                                        &
+                      acure_prim_so4_diam,                                     &
                       dms_ems_scaling,                                         &
                       mesh_ems_scaling,                                        &
                       b772_MeSO2O2_scaling,                                    &
@@ -167,6 +168,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       l_ukca_wetdep_off,                                       &
                       l_ukca_scale_ppe,                                        &
                       l_acure_anth_so2,                                        &
+                      l_acure_prim_so4_diam,                                   &
                       l_ukca_scale_dms_ems,                                    &
                       l_ukca_scale_mesh_ems,                                   &
                       l_ukca_scale_b772_MeSO2O2,                               &
@@ -483,6 +485,7 @@ REAL, OPTIONAL, INTENT(IN) :: anth_so2_ems_scaling
 REAL, OPTIONAL, INTENT(IN) :: acure_anth_so2_eur
 REAL, OPTIONAL, INTENT(IN) :: acure_anth_so2_nam
 REAL, OPTIONAL, INTENT(IN) :: acure_anth_so2_r
+REAL, OPTIONAL, INTENT(IN) :: acure_prim_so4_diam
 REAL, OPTIONAL, INTENT(IN) :: dms_ems_scaling
 REAL, OPTIONAL, INTENT(IN) :: mesh_ems_scaling
 REAL, OPTIONAL, INTENT(IN) :: b772_MeSO2O2_scaling
@@ -533,6 +536,7 @@ LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_drydep_off
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_wetdep_off
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_ppe
 LOGICAL, OPTIONAL, INTENT(IN) :: l_acure_anth_so2
+LOGICAL, OPTIONAL, INTENT(IN) :: l_acure_prim_so4_diam
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_dms_ems
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_mesh_ems
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_b772_MeSO2O2
@@ -1168,6 +1172,14 @@ IF (ukca_config%i_ukca_chem /= i_ukca_chem_off .AND.                           &
       ukca_config%acure_anth_so2_nam = acure_anth_so2_nam
     IF (PRESENT(acure_anth_so2_r))                                             &
       ukca_config%acure_anth_so2_r = acure_anth_so2_r
+  END IF
+
+  ! Emission diameter of accumulation mode primary sulphate
+  IF (PRESENT(l_acure_prim_so4_diam))                                          &
+    ukca_config%l_acure_prim_so4_diam = l_acure_prim_so4_diam
+  IF (ukca_config%l_acure_prim_so4_diam) THEN
+    IF (PRESENT(acure_prim_so4_diam))                                          &
+      ukca_config%acure_prim_so4_diam = acure_prim_so4_diam
   END IF
 
   ! DMS and MeSH emission scaling options
