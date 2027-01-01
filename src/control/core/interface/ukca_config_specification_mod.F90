@@ -309,6 +309,9 @@ TYPE :: ukca_config_spec_type
                                        ! manufacturing industries
   REAL :: acure_so2_inject_height      ! Shift in SO2 emission height (m),
                                        ! positive upwards
+  LOGICAL :: l_acure_volc_so2          ! True to apply scaling to volcanic SO2
+                                       ! emissions (SO2_nat, gas phase only)
+  REAL :: acure_volc_so2               ! Volcanic SO2 emission scale factor
   LOGICAL :: l_ukca_scale_dms_ems     ! True to apply scaling to DMS NetCDF
                                        ! emissions
   REAL :: dms_ems_scaling              ! DMS NetCDF emission scaling factor
@@ -992,6 +995,8 @@ ukca_config%l_acure_prim_so4_diam = .FALSE.
 ukca_config%acure_prim_so4_diam = rmdi
 ukca_config%l_acure_so2_inject_height = .FALSE.
 ukca_config%acure_so2_inject_height = rmdi
+ukca_config%l_acure_volc_so2 = .FALSE.
+ukca_config%acure_volc_so2 = rmdi
 ukca_config%l_ukca_scale_dms_ems = .FALSE.
 ukca_config%dms_ems_scaling = rmdi
 ukca_config%l_ukca_scale_mesh_ems = .FALSE.
@@ -1218,6 +1223,7 @@ SUBROUTINE ukca_get_config(                                                    &
    acure_anth_so2_r,                                                           &
    acure_prim_so4_diam,                                                        &
    acure_so2_inject_height,                                                    &
+   acure_volc_so2,                                                             &
    dms_ems_scaling,                                                            &
    mesh_ems_scaling,                                                           &
    b772_MeSO2O2_scaling,                                                       &
@@ -1256,6 +1262,7 @@ SUBROUTINE ukca_get_config(                                                    &
    l_acure_anth_so2,                                                           &
    l_acure_prim_so4_diam,                                                      &
    l_acure_so2_inject_height,                                                  &
+   l_acure_volc_so2,                                                           &
    l_ukca_scale_dms_ems,                                                       &
    l_ukca_scale_mesh_ems,                                                      &
    l_ukca_scale_b772_MeSO2O2,                                                  &
@@ -1453,6 +1460,7 @@ REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_nam
 REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_r
 REAL, OPTIONAL, INTENT(OUT) :: acure_prim_so4_diam
 REAL, OPTIONAL, INTENT(OUT) :: acure_so2_inject_height
+REAL, OPTIONAL, INTENT(OUT) :: acure_volc_so2
 REAL, OPTIONAL, INTENT(OUT) :: dms_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: mesh_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: b772_MeSO2O2_scaling
@@ -1494,6 +1502,7 @@ LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_ppe
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_acure_anth_so2
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_acure_prim_so4_diam
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_acure_so2_inject_height
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_acure_volc_so2
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_dms_ems
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_mesh_ems
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_b772_MeSO2O2
@@ -1828,6 +1837,10 @@ IF (PRESENT(l_acure_so2_inject_height))                                        &
   l_acure_so2_inject_height = ukca_config%l_acure_so2_inject_height
 IF (PRESENT(acure_so2_inject_height))                                          &
   acure_so2_inject_height = ukca_config%acure_so2_inject_height
+IF (PRESENT(l_acure_volc_so2))                                                 &
+  l_acure_volc_so2 = ukca_config%l_acure_volc_so2
+IF (PRESENT(acure_volc_so2))                                                   &
+  acure_volc_so2 = ukca_config%acure_volc_so2
 IF (PRESENT(l_ukca_scale_dms_ems))                                             &
   l_ukca_scale_dms_ems = ukca_config%l_ukca_scale_dms_ems
 IF (PRESENT(dms_ems_scaling))                                                   &

@@ -231,6 +231,7 @@ REAL :: aero_scaling
 ! Regional scaling of anthropogenic SO2 emissions
 REAL    :: anth_so2_scaling_2d (row_length, rows) ! scale factor by gridbox
 LOGICAL :: l_scale_anth_so2     ! True if scaling applies to current emission
+LOGICAL :: l_scale_volc_so2     ! As above, for volcanic SO2 scaling
 INTEGER :: n_no_region          ! Number of gridboxes with unknown region
 
 ! 1-D arrays to store daily and hourly scaling factors of emissions
@@ -699,6 +700,20 @@ DO l = 1, num_em_flds       ! loop over emission fields
                      (TRIM(emissions(l)%tracer_name) == 'SO2_low' .OR.         &
                       TRIM(emissions(l)%tracer_name) == 'SO2_high')
 
+  ! Volcanic SO2 scaling applies to SO2_nat emitted as gas only. Primary
+  ! sulphate derived from it (tracer_name 'mode_emiss') is not scaled, nor is
+  ! that from INFERNO fires (tracer_name 'SO2_nat' but with l_mode set).
+  l_scale_volc_so2 = ukca_config%l_acure_volc_so2 .AND.                        &
+                     (.NOT. emissions(l)%l_mode) .AND.                         &
+                     TRIM(emissions(l)%tracer_name) == 'SO2_nat'
+
+  IF (firstcall .AND. l_scale_volc_so2) THEN
+    WRITE(umMessage,'(3A,F8.4,A,F8.4)') 'Scaling emissions of ',               &
+      TRIM(emissions(l)%tracer_name), ': aero_scaling = ', aero_scaling,       &
+      ', acure_volc_so2 = ', ukca_config%acure_volc_so2
+    CALL umPrint(umMessage,src='ukca_add_emiss')
+  END IF
+
   !   Get scaling factor to account for possible hour to hour variability
   !
   !   First look for the index containing the right hourly factor
@@ -775,6 +790,8 @@ DO l = 1, num_em_flds       ! loop over emission fields
                             emissions(l)%vert_scaling_3d (:,:,ilev)
         IF (l_scale_anth_so2)                                                  &
           em_field_2d (:,:) = em_field_2d (:,:) * anth_so2_scaling_2d (:,:)
+        IF (l_scale_volc_so2)                                                  &
+          em_field_2d (:,:) = em_field_2d (:,:) * ukca_config%acure_volc_so2
         emissions(l)%diags (:,:,ilev) = em_field_2d (:,:)
       ELSE
         em_field_2d (:,:) = emissions(l)%values(:,:,1)       *                 &
@@ -784,6 +801,8 @@ DO l = 1, num_em_flds       ! loop over emission fields
                             emissions(l)%vert_scaling_3d (:,:,ilev)
         IF (l_scale_anth_so2)                                                  &
           em_field_2d (:,:) = em_field_2d (:,:) * anth_so2_scaling_2d (:,:)
+        IF (l_scale_volc_so2)                                                  &
+          em_field_2d (:,:) = em_field_2d (:,:) * ukca_config%acure_volc_so2
 
         !         Column-integrated diagnostics for 2-D surface emiss:
         !         Add vertically- and time-scaled emissions at all levels
