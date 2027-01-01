@@ -9,13 +9,14 @@
 !   some conversions depending on the units of the emission fields.
 !
 ! Method:
-!   Four main subroutines are contained in this module to correct the
+!   Five main subroutines are contained in this module to correct the
 !   emission fields:
 !   1) vertical_emiss_factors: Get factors to spread emiss over model layers.
 !   2) hourly_emiss_factors:   Set array with diurnal cycle to be applied.
 !   3) daily_emiss_factors     Set array with day-to-day variability.
 !   4) base_emiss_factors      Get correction factors based on units
 !                              of emission fields.
+!   5) shift_emission_profile  Move a reference vertical profile up or down.
 !
 ! Part of the UKCA model, a community model supported by
 ! The Met Office and NCAS, with components provided initially
@@ -47,6 +48,77 @@ IMPLICIT NONE
 CHARACTER(LEN=*), PARAMETER, PRIVATE :: ModuleName='UKCA_EMISS_FACTORS'
 
 CONTAINS
+
+!---------------------------------------------------------------------------
+! Description:
+!   Shift a reference vertical emission profile up or down by a fixed
+!   distance, conserving the total emission.
+!
+! Method:
+!   Each element of the profile is the share of the emission released within
+!   a layer (not a density), and is assumed to be uniform within that layer.
+!   Every layer is moved by shift_m and its share is then divided among the
+!   original layers in proportion to their overlap with the moved layer.
+!   The lowest and highest layers also take anything moved below or above
+!   the profile, so that the sum over all layers does not change.
+!---------------------------------------------------------------------------
+SUBROUTINE shift_emission_profile (nlayers_ref, interf_ref, shift_m,           &
+                                   vert_scaling_ref)
+
+IMPLICIT NONE
+
+! Subroutine arguments
+INTEGER, INTENT(IN)     :: nlayers_ref   ! Nr of layers in the ref profile
+REAL,    INTENT(IN)     :: interf_ref (0:nlayers_ref)
+                                         ! Altitude of layer interfaces (m)
+REAL,    INTENT(IN)     :: shift_m       ! Shift (m), positive upwards
+REAL,    INTENT(IN OUT) :: vert_scaling_ref (1:nlayers_ref)
+                                         ! Share of emission in each layer
+
+! Local variables
+INTEGER :: k, l                          ! Loop variables
+
+REAL :: orig_profile (1:nlayers_ref)     ! Profile before the shift
+REAL :: moved_lev1, moved_lev2           ! Bottom & top of moved layer (m)
+REAL :: ref_lev1, ref_lev2               ! Bottom & top of receiving layer (m)
+REAL :: overlap                          ! Depth of overlap (m)
+
+INTEGER (KIND=jpim), PARAMETER :: zhook_in  = 0
+INTEGER (KIND=jpim), PARAMETER :: zhook_out = 1
+REAL    (KIND=jprb)            :: zhook_handle
+
+CHARACTER(LEN=*), PARAMETER :: RoutineName='SHIFT_EMISSION_PROFILE'
+
+! End of header
+
+IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName, zhook_in, zhook_handle)
+
+orig_profile (:)     = vert_scaling_ref (:)
+vert_scaling_ref (:) = 0.0
+
+DO l = 1, nlayers_ref      ! Layers being moved
+  moved_lev1 = interf_ref (l-1) + shift_m
+  moved_lev2 = interf_ref (l)   + shift_m
+
+  DO k = 1, nlayers_ref    ! Layers receiving the emission
+    ref_lev1 = interf_ref (k-1)
+    ref_lev2 = interf_ref (k)
+    IF (k == 1)           ref_lev1 = MIN (ref_lev1, moved_lev1)
+    IF (k == nlayers_ref) ref_lev2 = MAX (ref_lev2, moved_lev2)
+
+    overlap = MAX (0.0, MIN (moved_lev2, ref_lev2) -                           &
+                        MAX (moved_lev1, ref_lev1))
+
+    vert_scaling_ref (k) = vert_scaling_ref (k) + orig_profile (l) *           &
+                           (overlap / (moved_lev2 - moved_lev1))
+  END DO
+END DO
+
+IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName, zhook_out, zhook_handle)
+
+RETURN
+END SUBROUTINE shift_emission_profile
+
 
 !---------------------------------------------------------------------------
 ! Description:
@@ -108,6 +180,10 @@ CHARACTER (LEN=errormessagelength) :: cmessage  ! error message
 ! different value (e.g. 1, 2, 3, ...) depending on the conventions.
 LOGICAL :: l_ref_snap_prof
 
+! True if the reference profile of this field may be shifted in height by
+! acure_so2_inject_height (SO2 and the primary sulphate derived from it)
+LOGICAL :: l_shift_so2_prof
+
 INTEGER (KIND=jpim), PARAMETER :: zhook_in  = 0
 INTEGER (KIND=jpim), PARAMETER :: zhook_out = 1
 REAL    (KIND=jprb)            :: zhook_handle
@@ -128,6 +204,12 @@ ierror = 0
 ! these cases need special treatment.
 l_ref_snap_prof = ( INDEX (vert_fact, 'EMEP_modified')   > 0 .OR.              &
                     INDEX (vert_fact, 'Bieser_modified') > 0 )
+
+! The optional shift in emission height only applies to SO2. Note that
+! field_name can be the tracer name or the variable name in the NetCDF file;
+! the latter is used for primary sulphate, which is emitted into the modes.
+l_shift_so2_prof = ( ukca_config%l_acure_so2_inject_height .AND.               &
+                     INDEX (field_name, 'SO2') > 0 )
 
 ! When emissions are given for independent SNAP source sectors we use
 ! average profiles within 7 vertical layers (note that profiles are
@@ -279,11 +361,23 @@ CASE ('EMEP_modified_SNAP10')
 CASE ('Bieser_modified_SNAP01')
   vert_scaling_ref (:) = [  0.0,  0.0, 0.25, 51.0, 45.3, 3.25, 0.2 ]
 
+  ! Energy and transformation industries: apply full shift
+  IF (l_shift_so2_prof) THEN
+    CALL shift_emission_profile (nlayers_ref, interf_ref,                      &
+           ukca_config%acure_so2_inject_height, vert_scaling_ref)
+  END IF
+
 CASE ('Bieser_modified_SNAP02')
   vert_scaling_ref (:) = [ 11.0, 89.0, 0.0,   0.0,  0.0,  0.0, 0.0 ]
 
 CASE ('Bieser_modified_SNAP03')
   vert_scaling_ref (:) = [  0.0, 21.3, 75.4,  3.3,  0.0,  0.0, 0.0 ]
+
+  ! Combustion in manufacturing industry: apply one third of the shift
+  IF (l_shift_so2_prof) THEN
+    CALL shift_emission_profile (nlayers_ref, interf_ref,                      &
+           ukca_config%acure_so2_inject_height / 3.0, vert_scaling_ref)
+  END IF
 
 CASE ('Bieser_modified_SNAP04')
   vert_scaling_ref (:) = [ 20.0, 70.0, 7.0,   3.0,  0.0,  0.0, 0.0 ]
@@ -339,6 +433,14 @@ IF (ierror > 0) THEN
   END SELECT
 
   CALL ereport (RoutineName, ierror, cmessage)
+END IF
+
+IF ( l_shift_so2_prof .AND. (vert_fact == 'Bieser_modified_SNAP01' .OR.        &
+                             vert_fact == 'Bieser_modified_SNAP03') ) THEN
+  WRITE (umMessage,'(A,F9.3,5A,7F8.3)') 'acure_so2_inject_height = ',          &
+    ukca_config%acure_so2_inject_height, ' m, field ', TRIM (field_name),      &
+    ', ', TRIM (vert_fact), ', % per layer: ', vert_scaling_ref (:)
+  CALL umPrint(umMessage,src='vertical_emiss_factors')
 END IF
 
 ! When using avg. profiles given for specific altitudes we still need to

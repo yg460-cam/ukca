@@ -982,6 +982,15 @@ IF ( (ukca_config%acure_prim_so4_diam < 10.0 .OR.                              &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
+! acure_so2_inject_height - valid range -100. - 150. m
+IF ( (ukca_config%acure_so2_inject_height < -100.0 .OR.                        &
+      ukca_config%acure_so2_inject_height > 150.0) .AND.                       &
+     ukca_config%l_acure_so2_inject_height ) THEN
+  cmessage='acure_so2_inject_height should be between -100.0 - 150.0 m'
+  errcode = 80
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
 ! dms_ems_scaling - valid range 0. - 10.
 IF ( (ukca_config%dms_ems_scaling < 0.0 .OR.                                  &
       ukca_config%dms_ems_scaling > 10.0) .AND.                               &
